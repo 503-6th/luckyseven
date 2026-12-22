@@ -18,6 +18,7 @@ EXISTING_REVIEWS_QUERY = """
 
 
 def review_key(reviewer_name: Any, review_text: Any) -> tuple[str | None, str]:
+    """작성자명과 리뷰 본문을 정규화해 중복 비교용 키로 만듭니다."""
     if reviewer_name is None or reviewer_name == "NoneData":
         normalized_name = None
     else:
@@ -32,6 +33,7 @@ def review_key(reviewer_name: Any, review_text: Any) -> tuple[str | None, str]:
 
 
 def get_existing_review_keys(place_id: str) -> set[tuple[str | None, str]]:
+    """DB에서 해당 업체의 기존 리뷰를 읽어 중복 비교용 키 집합을 반환합니다."""
     connection = connect_database()
     try:
         cursor = connection.cursor(dictionary=True)

@@ -15,12 +15,14 @@ NONE_DATA = "NoneData"
 
 
 def _clean_text(value: Any) -> str | None:
+    """누락 표식을 None으로 바꾸고 나머지 값을 공백 정리한 문자열로 반환합니다."""
     if value is None or value == NONE_DATA:
         return None
     return str(value).strip()
 
 
 def _clean_price(value: Any) -> int | None:
+    """가격 문자열에서 숫자만 추출해 정수로 변환합니다."""
     if value is None or value == NONE_DATA:
         return None
     digits = re.sub(r"[^0-9]", "", str(value))
@@ -28,6 +30,7 @@ def _clean_price(value: Any) -> int | None:
 
 
 def _clean_rating(value: Any) -> float | None:
+    """평점 값에서 첫 숫자 또는 소수 숫자를 찾아 실수로 변환합니다."""
     if value is None or value == NONE_DATA:
         return None
     match = re.search(r"\d+(?:\.\d+)?", str(value))
@@ -35,6 +38,7 @@ def _clean_rating(value: Any) -> float | None:
 
 
 def _clean_date(value: Any) -> date | None:
+    """지원하는 날짜 문자열 형식을 날짜 객체로 변환하고 실패하면 None을 반환합니다."""
     if value is None or value == NONE_DATA:
         return None
     date_text = re.sub(
@@ -51,6 +55,7 @@ def _clean_date(value: Any) -> date | None:
 
 
 def _clean_reactions(value: Any) -> list[str]:
+    """반응 값을 문자열 목록으로 정리하고 누락 표식이나 빈 항목을 제외합니다."""
     if not value or value == NONE_DATA:
         return []
     values = value if isinstance(value, list) else str(value).split("&")
@@ -62,6 +67,7 @@ def _clean_reactions(value: Any) -> list[str]:
 
 
 def _get_reaction_id(cursor: Any, reaction_name: str) -> int:
+    """반응 종류를 조회하고 없으면 추가한 뒤 해당 ID를 반환합니다."""
     cursor.execute(
         """
         SELECT reaction_id
@@ -85,6 +91,7 @@ def _get_reaction_id(cursor: Any, reaction_name: str) -> int:
 
 
 def register_place_ids(place_ids: list[str]) -> int:
+    """중복을 제거한 업체 ID를 DB에 등록하고 등록한 업체 수를 반환합니다."""
     unique_ids = list(dict.fromkeys(str(place_id).strip() for place_id in place_ids))
     unique_ids = [place_id for place_id in unique_ids if place_id]
     if not unique_ids:
@@ -118,6 +125,7 @@ def register_place_ids(place_ids: list[str]) -> int:
 
 
 def _upsert_restaurant(cursor: Any, home: dict[str, Any]) -> int:
+    """업체 정보를 기존 레코드에 갱신하거나 새 레코드로 추가해 ID를 반환합니다."""
     place_id = _clean_text(home.get("place_id"))
     name = _clean_text(home.get("name")) or f"미수집 업체 ({place_id or 'unknown'})"
     working_time = _clean_text(home.get("working_time") or home.get("category"))
@@ -171,6 +179,7 @@ def _upsert_restaurant(cursor: Any, home: dict[str, Any]) -> int:
 
 
 def _save_menus(cursor: Any, restaurant_id: int, menu_data: Any) -> None:
+    """업체 메뉴를 추가 또는 갱신하고 수집된 가격 범위를 업체 정보에 반영합니다."""
     if not isinstance(menu_data, dict):
         return
 
@@ -225,6 +234,7 @@ def _save_menus(cursor: Any, restaurant_id: int, menu_data: Any) -> None:
 
 
 def _save_reviews(cursor: Any, restaurant_id: int, review_data: Any) -> None:
+    """업체 리뷰를 추가 또는 갱신하고 각 리뷰의 반응 연결 정보를 저장합니다."""
     if isinstance(review_data, dict):
         reviews_to_process = review_data.items()
     elif isinstance(review_data, list):
@@ -297,6 +307,7 @@ def _save_reviews(cursor: Any, restaurant_id: int, review_data: Any) -> None:
 def _save_reaction_summary(
     cursor: Any, restaurant_id: int, total_reaction: Any
 ) -> None:
+    """사이트 반응 집계와 리뷰별 반응 수를 계산해 요약 테이블에 반영합니다."""
     if isinstance(total_reaction, dict):
         reaction_texts = total_reaction.get("text", [])
         reaction_counts = total_reaction.get("count", [])
@@ -356,6 +367,7 @@ def _save_reaction_summary(
 
 
 def _save_information(cursor: Any, restaurant_id: int, information: Any) -> None:
+    """업체의 상세 정보 목록을 기존 항목과 교체해 DB에 저장합니다."""
     if not isinstance(information, list):
         return
     cursor.execute(
@@ -375,6 +387,7 @@ def _save_information(cursor: Any, restaurant_id: int, information: Any) -> None
 
 
 def save_restaurant_to_db(store: dict[str, Any]) -> None:
+    """업체와 관련 메뉴·리뷰·반응·상세정보를 하나의 DB 트랜잭션으로 저장합니다."""
     home = store.get("home", {})
     if not isinstance(home, dict):
         raise ValueError("업체 기본 정보 형식이 올바르지 않습니다.")

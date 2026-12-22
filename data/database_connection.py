@@ -8,6 +8,7 @@ from mysql.connector.connection import MySQLConnection
 
 
 def connect_database() -> MySQLConnection:
+    """환경 변수에서 MySQL 접속 정보를 읽고 연결을 생성합니다."""
     load_dotenv()
     settings = {
         "host": os.getenv("host"),

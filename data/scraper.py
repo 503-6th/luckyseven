@@ -33,6 +33,7 @@ REVIEW_DATE_PATTERN = re.compile(r"(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일")
 
 
 def _review_cutoff_date(today: date | None = None) -> date:
+    """설정된 개월 수만큼 과거로 이동한 리뷰 수집 기준일을 계산합니다."""
     if today is None:
         today = date.today()
 
@@ -45,6 +46,7 @@ def _review_cutoff_date(today: date | None = None) -> date:
 
 
 def _read_review_date(card: Any) -> tuple[str, date | None]:
+    """리뷰 카드에서 날짜 텍스트를 찾아 원문과 날짜 객체를 함께 반환합니다."""
     date_selector = sm.get("review", "date")
     try:
         date_elements = card.find_elements(By.CSS_SELECTOR, date_selector)
@@ -70,14 +72,17 @@ def _read_review_date(card: Any) -> tuple[str, date | None]:
 
 # 변경 이유: 크롤링 대기 시간을 코드 수정 없이 html_selectors.json에서 조절합니다.
 def _sleep_for(key: str) -> None:
+    """설정된 고정 대기 시간만큼 실행을 일시 중지합니다."""
     time.sleep(sm.get_wait_seconds(key))
 
 
 def _sleep_randomly(key: str) -> None:
+    """설정된 최소·최대 범위에서 임의로 선택한 시간만큼 실행을 쉽니다."""
     time.sleep(random.uniform(*sm.get_wait_range(key)))
 
 
 def get_keyword() -> str:
+    """사용자에게 검색어를 입력받고 비어 있지 않은지 확인해 반환합니다."""
     keyword = input("검색 키워드를 입력하세요: ").strip()
     if not keyword:
         raise ValueError("검색 키워드는 비워둘 수 없습니다.")
@@ -85,6 +90,7 @@ def get_keyword() -> str:
 
 
 def create_driver() -> webdriver.Chrome:
+    """이미지 로딩을 비활성화한 Chrome WebDriver를 생성해 반환합니다."""
     options = Options()
     options.add_experimental_option(
         "prefs", {"profile.managed_default_content_settings.images": 2}
@@ -101,6 +107,7 @@ def create_driver() -> webdriver.Chrome:
 
 
 def get_id(driver: webdriver.Chrome, keyword: str) -> list[str]:
+    """검색어의 업체 검색 결과를 순회하며 고유한 업체 ID 목록을 수집합니다."""
     id_list: list[str] = []
     url = (
         "https://pcmap.place.naver.com/place/list?"
@@ -166,6 +173,7 @@ def get_id(driver: webdriver.Chrome, keyword: str) -> list[str]:
 
 
 def save_id_to_json(id_list: list[str], keyword: str | None = None) -> None:
+    """기존 업체 ID와 중복되지 않는 새 ID를 JSON 파일에 추가 저장합니다."""
     del keyword  # 기존 호출 형식과의 호환을 위해 인자를 유지합니다.
     existing_ids = common_utils.get_place_id()
     seen = set(existing_ids)
@@ -195,6 +203,7 @@ def _element_text(
     key: str,
     timeout: int = 3,
 ) -> str:
+    """설정된 선택자로 요소를 기다린 뒤 텍스트를 읽어 반환합니다."""
     selector = sm.get(category, key)
     element = WebDriverWait(driver, timeout).until(
         EC.presence_of_element_located((By.CSS_SELECTOR, selector))
@@ -203,6 +212,7 @@ def _element_text(
 
 
 def get_homes(driver: webdriver.Chrome, keyword: str) -> dict[str, str]:
+    """업체 홈 페이지에서 이름·주소·연락처·분류·영업시간을 수집합니다."""
     home: dict[str, str] = {
         "name": NONE_DATA,
         "place_id": str(keyword),
@@ -236,6 +246,7 @@ def get_homes(driver: webdriver.Chrome, keyword: str) -> dict[str, str]:
 
 
 def get_menus(driver: webdriver.Chrome, keyword: str) -> dict[str, dict[str, str]]:
+    """업체 메뉴 페이지에서 메뉴명·설명·가격을 수집해 딕셔너리로 반환합니다."""
     menu_dict: dict[str, dict[str, str]] = {}
     driver.get(f"https://pcmap.place.naver.com/restaurant/{keyword}/menu/list")
     _sleep_for("menu_page")
@@ -289,6 +300,7 @@ def get_menus(driver: webdriver.Chrome, keyword: str) -> dict[str, dict[str, str
 
 
 def get_informations(driver: webdriver.Chrome, keyword: str) -> list[str]:
+    """업체 상세정보 페이지에서 서비스와 상세 설명 텍스트를 수집합니다."""
     information_list: list[str] = []
     driver.get(
         f"https://pcmap.place.naver.com/restaurant/{keyword}/information"
@@ -321,6 +333,7 @@ def get_informations(driver: webdriver.Chrome, keyword: str) -> list[str]:
 
 
 def get_reviews(driver: webdriver.Chrome, keyword: str) -> list[dict[str, str]]:
+    """최근 리뷰를 기준일과 DB 중복 여부에 따라 수집하고 중간 결과를 저장합니다."""
     review_list: list[dict[str, str]] = []
     pending_reviews: list[dict[str, str]] = []
     processed_count = 0
@@ -482,6 +495,7 @@ def get_reviews(driver: webdriver.Chrome, keyword: str) -> list[dict[str, str]]:
 
 
 def get_reaction(driver: webdriver.Chrome, keyword: str) -> dict[str, list[str]]:
+    """리뷰 페이지에서 전체 반응 문구와 각 반응의 개수를 수집합니다."""
     reaction_data: dict[str, list[str]] = {"text": [], "count": []}
     driver.get(
         "https://pcmap.place.naver.com/restaurant/"
@@ -530,6 +544,7 @@ def get_reaction(driver: webdriver.Chrome, keyword: str) -> dict[str, list[str]]
 
 
 def _confirm_continue(keyword: str) -> bool:
+    """다음 업체 수집 여부를 사용자에게 물어 계속 진행할지 반환합니다."""
     try:
         response = input(
             f"{keyword} 수집 완료. 다음 업장도 계속 수집할까요? [y/N]: "
@@ -545,6 +560,7 @@ def _confirm_continue(keyword: str) -> bool:
 
 
 def main() -> None:
+    """기존 데이터 저장, 신규 업체 수집, 리뷰·업체 데이터 DB 저장을 실행합니다."""
     common_utils.setup_logging()
     existing_stores = common_utils.get_store_info()
     for store in existing_stores:

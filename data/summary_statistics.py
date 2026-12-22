@@ -28,6 +28,7 @@ SUMMARY_QUERY = """
 
 
 def get_summary_statistics() -> dict[str, Any]:
+    """MySQL에서 수집 건수와 업체별 리뷰 통계를 조회해 딕셔너리로 반환합니다."""
     connection = connect_database()
     try:
         cursor = connection.cursor(dictionary=True)
@@ -44,6 +45,7 @@ def get_summary_statistics() -> dict[str, Any]:
 
 
 def show_summary_statistics() -> None:
+    """종합 통계를 조회해 콘솔에 출력하고 조회 오류를 기록해 안내합니다."""
     try:
         statistics = get_summary_statistics()
     except (mysql.connector.Error, RuntimeError, ValueError) as error:

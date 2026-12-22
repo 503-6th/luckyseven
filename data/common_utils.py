@@ -13,6 +13,7 @@ PLACE_ID_PATH = DATA_DIR / "place_id_list2.json"
 STORE_INFO_PATH = DATA_DIR / "store_info.json"
 
 def setup_logging() -> None:
+    """작업 디렉터리와 데이터 경로를 설정하고 파일·콘솔 로깅을 초기화합니다."""
     global WORKING_DIR, DATA_DIR, PLACE_ID_PATH, STORE_INFO_PATH
 
     WORKING_DIR = Path.cwd()
@@ -53,6 +54,7 @@ def setup_logging() -> None:
 
 
 def _load_json_list(path: Path) -> list[Any]:
+    """JSON 파일을 읽어 리스트로 반환하고 파일이 없으면 빈 리스트를 반환합니다."""
     if not path.exists():
         return []
 
@@ -64,6 +66,7 @@ def _load_json_list(path: Path) -> list[Any]:
 
 
 def save_json(data: Any, path: str | os.PathLike[str], file_name: str, append: bool = True) -> Path:
+    """데이터를 JSON 리스트 파일에 추가하거나 새로 저장하고 파일 경로를 반환합니다."""
     output_dir = Path(path)
     output_dir.mkdir(parents=True, exist_ok=True)
     full_path = output_dir / file_name
@@ -81,6 +84,7 @@ def save_json(data: Any, path: str | os.PathLike[str], file_name: str, append: b
 
 
 def get_place_id() -> list[str]:
+    """업체 ID 파일에서 공백을 제거한 유효한 업체 ID 목록을 읽습니다."""
     if not PLACE_ID_PATH.exists():
         logging.warning("업체 ID 파일이 없습니다: %s", PLACE_ID_PATH)
         return []
@@ -91,6 +95,7 @@ def get_place_id() -> list[str]:
 
 
 def get_store_info() -> list[dict[str, Any]]:
+    """저장된 업체 정보를 읽고 각 항목이 객체인지 검증합니다."""
     data = _load_json_list(STORE_INFO_PATH)
     if any(not isinstance(item, dict) for item in data):
         raise ValueError(f"업체 정보 파일에 객체가 아닌 항목이 있습니다: {STORE_INFO_PATH}")
@@ -98,6 +103,7 @@ def get_store_info() -> list[dict[str, Any]]:
 
 
 def save_review_json(keyword: str, reviews: list[dict[str, Any]]) -> None:
+    """지정한 검색어의 리뷰 목록을 리뷰 JSON 파일에 추가 저장합니다."""
     if not reviews:
         logging.warning("저장할 리뷰 데이터가 없습니다.")
         return
@@ -106,6 +112,7 @@ def save_review_json(keyword: str, reviews: list[dict[str, Any]]) -> None:
 
 
 def save_info_to_json(keyword_dict: list[dict[str, Any]]) -> None:
+    """업체 처리 중간 데이터를 임시 JSON 파일에 추가 저장합니다."""
     if not keyword_dict:
         logging.warning("저장할 업체 중간 데이터가 없습니다.")
         return
@@ -114,6 +121,7 @@ def save_info_to_json(keyword_dict: list[dict[str, Any]]) -> None:
 
 
 def save_keyword_to_json(keyword_dict: list[dict[str, Any]]) -> None:
+    """수집이 완료된 업체 데이터를 업체 정보 JSON 파일에 저장합니다."""
     if not keyword_dict:
         logging.warning("저장할 업체 데이터가 없습니다.")
         return
@@ -122,6 +130,7 @@ def save_keyword_to_json(keyword_dict: list[dict[str, Any]]) -> None:
 
 
 def filter_new_keywords(keywords: list[str]) -> list[str]:
+    """이미 업체 정보 파일에 저장된 ID를 제외한 신규 업체 ID만 반환합니다."""
     existing_data = _load_json_list(STORE_INFO_PATH)
     collected_ids = {
         str(item["home"]["place_id"])
