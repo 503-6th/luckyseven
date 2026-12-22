@@ -12,7 +12,7 @@ git remote remove origin
 
 새로운 저장소 연결
 ```shell
-git remote add origin https://github.com/https://github.com/503-6th/luckyseven.git
+git remote add origin https://github.com/503-6th/luckyseven.git
 ```
 
 data commit
@@ -26,3 +26,5 @@ git commit -m "first commit"
 ```
 git push -u origin main
 ```
+
+커밋 후 반드시 푸시
