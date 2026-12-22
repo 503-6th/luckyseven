@@ -1,0 +1,12 @@
+2026-12-22 15:11:22,759 : INFO - 실행 경로: d:\KJH\DEV\Python\ProjectA\program v0.1
+2026-12-22 15:11:35,275 : INFO - 크롬 브라우저가 시작되었습니다.
+2026-12-22 15:12:14,312 : INFO - 검색어 '전주맛집'에서 업체 ID 315개를 수집했습니다.
+2026-12-22 15:12:14,312 : WARNING - 업체 ID 파일이 없습니다: d:\KJH\DEV\Python\ProjectA\program v0.1\scraper\place_id_list2.json
+2026-12-22 15:12:14,312 : INFO - 파일 저장 완료: d:\KJH\DEV\Python\ProjectA\program v0.1\scraper\place_id_list2.json
+2026-12-22 15:12:14,312 : INFO - 수집 ID 315개, 신규 추가 315개, 누적 315개
+2026-12-22 15:12:14,374 : INFO - package: mysql.connector.plugins
+2026-12-22 15:12:14,374 : INFO - plugin_name: caching_sha2_password
+2026-12-22 15:12:14,375 : INFO - AUTHENTICATION_PLUGIN_CLASS: MySQLCachingSHA2PasswordAuthPlugin
+2026-12-22 15:12:14,512 : INFO - place ID 315개를 DB에 등록했습니다.
+2026-12-22 15:12:14,512 : INFO - 업체 ID 수집 및 저장 완료: 전주맛집
+2026-12-22 15:12:27,260 : INFO - 사용자가 프로그램을 종료했습니다.

@@ -1,0 +1,58 @@
+{
+    "_comment": "각 선택자의 설명과 HTML 예시는 html_selectors.md를 참고하세요. JSON에는 // 주석을 넣지 마세요.",
+    "home": {
+        "name": "span.PbnXW",
+        "category": "span.mwWcl",
+        "address": "span.pz7wy",
+        "phone": "span.xlx7Q",
+        "working_time": "div.RMgN0",
+        "time_toggle" : "div.RMgN0"
+    },
+    "menu": {
+        "container": "li.d1i10, li.yxVGX",
+        "name": "span.lZCdr, span.lPzHi",
+        "info": "div.NjVSW, div.okI98",
+        "price": "span.N4UFh, span.p2H02"
+    },
+    "review": {
+        "list_container": "#_review_list > li.EjjAW",
+        "user": "span.pui__NMi-Dp",
+        "rating": "div.pui__6abRMf",
+        "text": "div.pui__vn15t2 a.pui__GStJHb",
+        "reaction": "ul.pui__YKL-Tr",
+        "date": "span.pui__gfuUIT span.pui__blind",
+        "list_root": "#_review_list",
+        "more_button": "a.L3EZU",
+        "count": "em.place_section_count",
+        "date_limit_months": 3
+    },
+    "information" : {
+        "service": "div.xHqGd",
+        "details": "div.ODaiN"
+    },
+    "reaction" : {
+        "more_button": "a.KAbpU",
+        "text": "span.sP19k",
+        "count": "span.CUoLy",
+        "blind": "span.place_blind"
+    },
+    "place_id" : {
+        "scroll_container": "#_pcmap_list_scroll_container",
+        "items": ".XUrfU a[data-nlog-params]",
+        "next_button_xpath": "//a[.//span[text()='다음페이지']]"
+    },
+    "waits": {
+        "place_id_scroll": 1.85,
+        "place_id_next_page": 2,
+        "home_page": 2,
+        "home_toggle": 1,
+        "menu_page": 2,
+        "information_page": 2,
+        "review_page": 2,
+        "review_more": [3, 6],
+        "review_more_long": [10, 15],
+        "reaction_more": [2, 4],
+        "between_restaurants": [3, 6]
+    }
+
+}

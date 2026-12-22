@@ -1,0 +1,589 @@
+import calendar
+import json
+import logging
+import random
+import re
+import time
+from datetime import date
+from typing import Any
+from urllib.parse import quote
+
+from selenium import webdriver
+from selenium.common.exceptions import WebDriverException
+from selenium.webdriver.common.by import By
+from selenium.webdriver.chrome.options import Options
+from selenium.webdriver.support import expected_conditions as EC
+from selenium.webdriver.support.ui import WebDriverWait
+
+if __package__:
+    from . import common_utils
+    from .database_writer import save_restaurant_to_db
+    from .review_database import get_existing_review_keys, review_key
+    from .selector_manager import SelectorManager
+else:
+    import common_utils
+    from database_writer import save_restaurant_to_db
+    from review_database import get_existing_review_keys, review_key
+    from selector_manager import SelectorManager
+
+
+sm = SelectorManager()
+NONE_DATA = "NoneData"
+REVIEW_DATE_PATTERN = re.compile(r"(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일")
+
+
+def _review_cutoff_date(today: date | None = None) -> date:
+    if today is None:
+        today = date.today()
+
+    months = sm.get_nonnegative_int("review", "date_limit_months")
+    month_index = today.year * 12 + today.month - 1 - months
+    year, month_index = divmod(month_index, 12)
+    month = month_index + 1
+    day = min(today.day, calendar.monthrange(year, month)[1])
+    return date(year, month, day)
+
+
+def _read_review_date(card: Any) -> tuple[str, date | None]:
+    date_selector = sm.get("review", "date")
+    try:
+        date_elements = card.find_elements(By.CSS_SELECTOR, date_selector)
+        for date_element in date_elements:
+            candidate = date_element.text.strip()
+            match = REVIEW_DATE_PATTERN.search(candidate)
+            if match is None:
+                continue
+            try:
+                review_date = date(*(int(part) for part in match.groups()))
+            except ValueError:
+                logging.warning(
+                    "리뷰 작성일을 날짜로 변환하지 못했습니다: %s", candidate
+                )
+                continue
+            return candidate, review_date
+    except WebDriverException:
+        logging.info("리뷰 작성일 수집 실패", exc_info=True)
+        return NONE_DATA, None
+
+    return NONE_DATA, None
+
+
+# 변경 이유: 크롤링 대기 시간을 코드 수정 없이 html_selectors.json에서 조절합니다.
+def _sleep_for(key: str) -> None:
+    time.sleep(sm.get_wait_seconds(key))
+
+
+def _sleep_randomly(key: str) -> None:
+    time.sleep(random.uniform(*sm.get_wait_range(key)))
+
+
+def get_keyword() -> str:
+    keyword = input("검색 키워드를 입력하세요: ").strip()
+    if not keyword:
+        raise ValueError("검색 키워드는 비워둘 수 없습니다.")
+    return keyword
+
+
+def create_driver() -> webdriver.Chrome:
+    options = Options()
+    options.add_experimental_option(
+        "prefs", {"profile.managed_default_content_settings.images": 2}
+    )
+    options.add_argument("--disable-gpu")
+    options.add_argument("--disable-dev-shm-usage")
+    try:
+        driver = webdriver.Chrome(options=options)
+    except Exception as error:
+        logging.exception("크롬 브라우저를 실행할 수 없습니다.")
+        raise RuntimeError("Chrome WebDriver 시작 실패") from error
+    logging.info("크롬 브라우저가 시작되었습니다.")
+    return driver
+
+
+def get_id(driver: webdriver.Chrome, keyword: str) -> list[str]:
+    id_list: list[str] = []
+    url = (
+        "https://pcmap.place.naver.com/place/list?"
+        f"query={quote(keyword)}&x=127.133088&y=35.837424"
+    )
+    driver.get(url)
+
+    while True:
+        try:
+            scroll_selector = sm.get("place_id", "scroll_container")
+            scroll_container = WebDriverWait(driver, 10).until(
+                EC.presence_of_element_located(
+                    (By.CSS_SELECTOR, scroll_selector)
+                )
+            )
+
+            last_height = driver.execute_script(
+                "return arguments[0].scrollHeight", scroll_container
+            )
+            while True:
+                driver.execute_script(
+                    "arguments[0].scrollTop = arguments[0].scrollHeight",
+                    scroll_container,
+                )
+                _sleep_for("place_id_scroll")
+                new_height = driver.execute_script(
+                    "return arguments[0].scrollHeight", scroll_container
+                )
+                if new_height == last_height:
+                    break
+                last_height = new_height
+
+            items_selector = sm.get("place_id", "items")
+            id_items = driver.find_elements(By.CSS_SELECTOR, items_selector)
+            for item in id_items:
+                raw_text = item.get_attribute("data-nlog-params")
+                if not raw_text:
+                    continue
+                try:
+                    place_id = json.loads(raw_text).get("place_id")
+                except json.JSONDecodeError:
+                    logging.warning("업체 ID 데이터를 JSON으로 읽지 못했습니다.")
+                    continue
+                if place_id:
+                    place_id = str(place_id).strip()
+                    if place_id and place_id not in id_list:
+                        id_list.append(place_id)
+
+            next_selector = sm.get("place_id", "next_button_xpath")
+            next_button = WebDriverWait(driver, 10).until(
+                EC.presence_of_element_located((By.XPATH, next_selector))
+            )
+            if next_button.get_attribute("aria-disabled") == "true":
+                break
+            next_button.click()
+            _sleep_for("place_id_next_page")
+        except Exception:
+            logging.info("업체 검색 페이지 수집을 종료합니다.", exc_info=True)
+            break
+
+    logging.info("검색어 '%s'에서 업체 ID %s개를 수집했습니다.", keyword, len(id_list))
+    return id_list
+
+
+def save_id_to_json(id_list: list[str], keyword: str | None = None) -> None:
+    del keyword  # 기존 호출 형식과의 호환을 위해 인자를 유지합니다.
+    existing_ids = common_utils.get_place_id()
+    seen = set(existing_ids)
+    new_ids = []
+    for place_id in id_list:
+        place_id = str(place_id).strip()
+        if place_id and place_id not in seen:
+            new_ids.append(place_id)
+            seen.add(place_id)
+
+    common_utils.save_json(
+        new_ids,
+        common_utils.DATA_DIR,
+        common_utils.PLACE_ID_PATH.name,
+    )
+    logging.info(
+        "수집 ID %s개, 신규 추가 %s개, 누적 %s개",
+        len(id_list),
+        len(new_ids),
+        len(existing_ids) + len(new_ids),
+    )
+
+
+def _element_text(
+    driver: webdriver.Chrome,
+    category: str,
+    key: str,
+    timeout: int = 3,
+) -> str:
+    selector = sm.get(category, key)
+    element = WebDriverWait(driver, timeout).until(
+        EC.presence_of_element_located((By.CSS_SELECTOR, selector))
+    )
+    return element.text.strip() or NONE_DATA
+
+
+def get_homes(driver: webdriver.Chrome, keyword: str) -> dict[str, str]:
+    home: dict[str, str] = {
+        "name": NONE_DATA,
+        "place_id": str(keyword),
+        "address": NONE_DATA,
+        "category": NONE_DATA,
+        "phone": NONE_DATA,
+        "working_time": NONE_DATA,
+    }
+    driver.get(f"https://pcmap.place.naver.com/restaurant/{keyword}/home")
+    _sleep_for("home_page")
+
+    # 수정 전 원문: selector = "span.xlx7Q" (연락처 선택자를 포함한 필드 선택자 하드코딩)
+    for key in ("name", "category", "address", "phone"):
+        try:
+            home[key] = _element_text(driver, "home", key)
+        except Exception:
+            logging.warning("%s 정보 수집 실패: %s", key, keyword, exc_info=True)
+
+    try:
+        toggle_selector = sm.get("home", "time_toggle")
+        driver.find_element(By.CSS_SELECTOR, toggle_selector).click()
+        _sleep_for("home_toggle")
+        home["working_time"] = _element_text(
+            driver, "home", "working_time", timeout=5
+        ).replace("\n", " ")
+    except Exception:
+        logging.warning("영업 시간 수집 실패: %s", keyword, exc_info=True)
+
+    logging.info("업체 홈 정보 수집 완료: %s", keyword)
+    return home
+
+
+def get_menus(driver: webdriver.Chrome, keyword: str) -> dict[str, dict[str, str]]:
+    menu_dict: dict[str, dict[str, str]] = {}
+    driver.get(f"https://pcmap.place.naver.com/restaurant/{keyword}/menu/list")
+    _sleep_for("menu_page")
+
+    try:
+        menu_items = WebDriverWait(driver, 5).until(
+            EC.presence_of_all_elements_located(
+                (By.CSS_SELECTOR, sm.get("menu", "container"))
+            )
+        )
+    except Exception:
+        logging.warning("메뉴 목록을 찾지 못했습니다: %s", keyword, exc_info=True)
+        return menu_dict
+
+    for item in menu_items:
+        try:
+            name_text = item.find_element(
+                By.CSS_SELECTOR, sm.get("menu", "name")
+            ).text
+            name = re.sub(
+                r"[^가-힣ㄱ-ㅎㅏ-ㅣa-zA-Z0-9\s.,!?()~/_:-]", "", name_text
+            ).strip() or NONE_DATA
+        except Exception:
+            logging.warning("메뉴 이름 수집 실패", exc_info=True)
+            name = NONE_DATA
+
+        try:
+            info_text = item.find_element(
+                By.CSS_SELECTOR, sm.get("menu", "info")
+            ).text
+            info = re.sub(
+                r"[^가-힣ㄱ-ㅎㅏ-ㅣa-zA-Z0-9\s.,!?()~/_:-]", "", info_text
+            ).replace(",", " ")
+            info = re.sub(r"\s+", " ", info).strip() or NONE_DATA
+        except Exception:
+            logging.warning("메뉴 설명 수집 실패", exc_info=True)
+            info = NONE_DATA
+
+        try:
+            price = item.find_element(
+                By.CSS_SELECTOR, sm.get("menu", "price")
+            ).text.replace(",", "").strip() or NONE_DATA
+        except Exception:
+            logging.warning("메뉴 가격 수집 실패", exc_info=True)
+            price = NONE_DATA
+
+        menu_dict[name] = {"menu_content": info, "price": price}
+
+    logging.info("메뉴 %s개 수집 완료: %s", len(menu_dict), keyword)
+    return menu_dict
+
+
+def get_informations(driver: webdriver.Chrome, keyword: str) -> list[str]:
+    information_list: list[str] = []
+    driver.get(
+        f"https://pcmap.place.naver.com/restaurant/{keyword}/information"
+    )
+    _sleep_for("information_page")
+
+    for key in ("service", "details"):
+        try:
+            selector = sm.get("information", key)
+            elements = WebDriverWait(driver, 3).until(
+                EC.presence_of_all_elements_located((By.CSS_SELECTOR, selector))
+            )
+            for element in elements:
+                text = (
+                    element.text.replace("\n", " ")
+                    .replace("\\", "")
+                    .replace("내용 더보기", "")
+                )
+                text = re.sub(r"\s+", " ", text).strip()
+                if text:
+                    information_list.append(text)
+        except Exception:
+            logging.info(
+                "상세정보 '%s'를 찾지 못했거나 비어 있습니다: %s",
+                key,
+                keyword,
+            )
+
+    return information_list or [NONE_DATA]
+
+
+def get_reviews(driver: webdriver.Chrome, keyword: str) -> list[dict[str, str]]:
+    review_list: list[dict[str, str]] = []
+    pending_reviews: list[dict[str, str]] = []
+    processed_count = 0
+    more_click_count = 0
+    existing_review_keys = get_existing_review_keys(keyword)
+    cutoff_date = _review_cutoff_date()
+    logging.info(
+        "리뷰 수집 기준일: %s (오늘 기준 %s개월)",
+        cutoff_date,
+        sm.get_nonnegative_int("review", "date_limit_months"),
+    )
+    driver.get(
+        "https://pcmap.place.naver.com/restaurant/"
+        f"{keyword}/review/visitor?reviewSort=recent"
+    )
+    _sleep_for("review_page")
+
+    try:
+        WebDriverWait(driver, 5).until(
+            EC.presence_of_element_located(
+                (By.CSS_SELECTOR, sm.get("review", "list_root"))
+            )
+        )
+    except Exception:
+        logging.warning("리뷰 목록을 찾지 못했습니다: %s", keyword, exc_info=True)
+        return review_list
+
+    try:
+        while True:
+            cards = driver.find_elements(
+                By.CSS_SELECTOR, sm.get("review", "list_container")
+            )
+            new_cards = cards[processed_count:]
+            stop_collection = False
+            for card in new_cards:
+                review_date_text, review_date_value = _read_review_date(card)
+                if review_date_value is None:
+                    logging.warning(
+                        "리뷰 작성일을 확인할 수 없어 날짜 제한을 보장할 수 없습니다. "
+                        "수집을 중단합니다: %s",
+                        keyword,
+                    )
+                    stop_collection = True
+                    break
+                if review_date_value < cutoff_date:
+                    logging.info(
+                        "리뷰 수집 기준일(%s)보다 오래된 리뷰를 만나 수집을 종료합니다: %s",
+                        cutoff_date,
+                        keyword,
+                    )
+                    stop_collection = True
+                    break
+
+                review: dict[str, str] = {}
+                for field in ("user", "rating", "text", "reaction"):
+                    try:
+                        text = card.find_element(
+                            By.CSS_SELECTOR, sm.get("review", field)
+                        ).text
+                        if field == "reaction":
+                            text = text.replace("\n", "&")
+                        elif field in ("user", "text"):
+                            text = re.sub(r"\s+", " ", text)
+                        review[field] = text.strip() or NONE_DATA
+                    except Exception:
+                        logging.info("리뷰 필드 수집 실패: %s", field)
+                        review[field] = NONE_DATA
+
+                review_item = {
+                    "user": review["user"],
+                    "rating": review["rating"],
+                    "review_text": review["text"],
+                    "reaction": review["reaction"],
+                    "review_date": review_date_text,
+                }
+                key = review_key(
+                    review_item["user"],
+                    review_item["review_text"],
+                )
+                is_legacy_unknown_reviewer_duplicate = (
+                    bool(key[1]) and ("unknown", key[1]) in existing_review_keys
+                )
+                if key[1] and (
+                    key in existing_review_keys
+                    or is_legacy_unknown_reviewer_duplicate
+                ):
+                    logging.info(
+                        "DB에 저장된 중복 리뷰를 확인하여 업체 리뷰 수집을 종료합니다: %s",
+                        keyword,
+                    )
+                    stop_collection = True
+                    break
+
+                review_list.append(review_item)
+                pending_reviews.append(review_item)
+                processed_count += 1
+
+                driver.execute_script(
+                    'arguments[0].style.cssText += "content-visibility: auto; '
+                    'contain-intrinsic-size: auto 400px;"',
+                    card,
+                )
+                if len(pending_reviews) >= 10:
+                    # 수정 전 원문: save_review_json(keyword, temp_list)
+                    # 모듈 내 정의가 없어 실패하던 호출을 공통 유틸리티로 연결합니다.
+                    common_utils.save_review_json(keyword, pending_reviews)
+                    pending_reviews = []
+
+            if stop_collection:
+                break
+
+            try:
+                more_button = WebDriverWait(driver, 3).until(
+                    EC.presence_of_element_located(
+                        (By.CSS_SELECTOR, sm.get("review", "more_button"))
+                    )
+                )
+            except Exception:
+                break
+
+            driver.execute_script(
+                "window.scrollTo(0, document.body.scrollHeight);"
+            )
+            more_button.click()
+            more_click_count += 1
+            if more_click_count % 30 == 0:
+                _sleep_randomly("review_more_long")
+            else:
+                _sleep_randomly("review_more")
+
+            try:
+                WebDriverWait(driver, 5).until(
+                    lambda current_driver: len(
+                        current_driver.find_elements(
+                            By.CSS_SELECTOR, sm.get("review", "list_container")
+                        )
+                    )
+                    > processed_count
+                )
+            except Exception:
+                break
+    except Exception:
+        logging.exception("리뷰 수집 중 오류 발생: %s", keyword)
+        pending_reviews.append(
+            {
+                "user": "SYSTEM_ERROR",
+                "rating": NONE_DATA,
+                "review_text": "오류로 인해 더 이상 수집할 수 없습니다.",
+                "reaction": "오류 상세 내용은 로그를 확인하세요.",
+                "review_date": NONE_DATA,
+            }
+        )
+
+    if pending_reviews:
+        # 수정 전 원문: save_review_json(keyword, temp_list)
+        common_utils.save_review_json(keyword, pending_reviews)
+    logging.info("리뷰 %s개 수집 완료: %s", len(review_list), keyword)
+    return review_list
+
+
+def get_reaction(driver: webdriver.Chrome, keyword: str) -> dict[str, list[str]]:
+    reaction_data: dict[str, list[str]] = {"text": [], "count": []}
+    driver.get(
+        "https://pcmap.place.naver.com/restaurant/"
+        f"{keyword}/review/visitor?reviewSort=recent"
+    )
+    _sleep_for("review_page")
+
+    # 수정 전 원문: "a.KAbpU", "span.sP19k", "span.CUoLy" 등의 선택자를 직접 사용
+    try:
+        while True:
+            more_button = WebDriverWait(driver, 3).until(
+                EC.presence_of_element_located(
+                    (By.CSS_SELECTOR, sm.get("reaction", "more_button"))
+                )
+            )
+            if more_button.text.strip() != "더보기":
+                break
+            more_button.click()
+            _sleep_randomly("reaction_more")
+    except Exception:
+        logging.info("추가 반응 항목이 없거나 더보기 버튼을 찾지 못했습니다.")
+
+    try:
+        contents = driver.find_elements(
+            By.CSS_SELECTOR, sm.get("reaction", "text")
+        )
+        reaction_data["text"] = [
+            item.text.replace('"', "").strip()
+            for item in contents
+            if item.text.strip()
+        ]
+        counts = driver.find_elements(
+            By.CSS_SELECTOR, sm.get("reaction", "count")
+        )
+        blind_selector = sm.get("reaction", "blind")
+        for item in counts:
+            count_text = item.text
+            blind_elements = item.find_elements(By.CSS_SELECTOR, blind_selector)
+            if blind_elements:
+                count_text = count_text.replace(blind_elements[0].text, "")
+            reaction_data["count"].append(count_text.strip())
+    except Exception:
+        logging.exception("반응 집계 수집 실패: %s", keyword)
+
+    return reaction_data
+
+
+def _confirm_continue(keyword: str) -> bool:
+    try:
+        response = input(
+            f"{keyword} 수집 완료. 다음 업장도 계속 수집할까요? [y/N]: "
+        ).strip().lower()
+    except EOFError:
+        response = ""
+
+    if response in {"y", "yes"}:
+        return True
+
+    logging.info("사용자 응답이 없어 남은 업장 수집을 종료합니다.")
+    return False
+
+
+def main() -> None:
+    common_utils.setup_logging()
+    existing_stores = common_utils.get_store_info()
+    for store in existing_stores:
+        home = store.get("home")
+        if isinstance(home, dict) and home.get("place_id"):
+            save_restaurant_to_db(store)
+
+    keywords = common_utils.filter_new_keywords(common_utils.get_place_id())
+    if not keywords:
+        logging.info("수집할 신규 업체 ID가 없습니다.")
+        return
+
+    random.shuffle(keywords)
+    for index, keyword in enumerate(keywords):
+        driver = None
+        try:
+            driver = create_driver()
+            keyword_dict: dict[str, Any] = {
+                "total_reaction": get_reaction(driver, keyword),
+                "home": get_homes(driver, keyword),
+                "menu": get_menus(driver, keyword),
+                "information": get_informations(driver, keyword),
+                "review": [],
+            }
+            common_utils.save_info_to_json([keyword_dict])
+            keyword_dict["review"] = get_reviews(driver, keyword)
+            save_restaurant_to_db(keyword_dict)
+            common_utils.save_keyword_to_json([keyword_dict])
+            logging.info("업체 수집 및 저장 완료: %s", keyword)
+        except Exception:
+            logging.exception("업체 수집 실패: %s", keyword)
+        finally:
+            if driver is not None:
+                driver.quit()
+            _sleep_randomly("between_restaurants")
+
+        if index < len(keywords) - 1 and not _confirm_continue(keyword):
+            break
+
+
+if __name__ == "__main__":
+    main()

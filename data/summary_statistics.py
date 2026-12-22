@@ -1,0 +1,66 @@
+"""Read-only summary statistics for the collected restaurant data."""
+
+import logging
+from typing import Any
+
+import mysql.connector
+
+from .database_connection import connect_database
+
+
+SUMMARY_QUERY = """
+    SELECT
+        (SELECT COUNT(*) FROM reviews) AS total_reviews,
+        (SELECT COUNT(*) FROM restaurants) AS total_restaurants,
+        (SELECT COUNT(*) FROM reaction_types) AS total_reaction_types,
+        AVG(restaurant_review_counts.review_count) AS average_reviews_per_restaurant,
+        VAR_POP(restaurant_review_counts.review_count) AS review_count_variance
+    FROM (
+        SELECT
+            restaurants.restaurant_id,
+            COUNT(reviews.review_id) AS review_count
+        FROM restaurants
+        LEFT JOIN reviews
+            ON reviews.restaurant_id = restaurants.restaurant_id
+        GROUP BY restaurants.restaurant_id
+    ) AS restaurant_review_counts
+"""
+
+
+def get_summary_statistics() -> dict[str, Any]:
+    connection = connect_database()
+    try:
+        cursor = connection.cursor(dictionary=True)
+        try:
+            cursor.execute(SUMMARY_QUERY)
+            result = cursor.fetchone()
+            if result is None:
+                raise RuntimeError("종합 통계 조회 결과가 비어 있습니다.")
+            return result
+        finally:
+            cursor.close()
+    finally:
+        connection.close()
+
+
+def show_summary_statistics() -> None:
+    try:
+        statistics = get_summary_statistics()
+    except (mysql.connector.Error, RuntimeError, ValueError) as error:
+        logging.exception("종합 통계 조회에 실패했습니다.")
+        print(f"종합 통계를 조회할 수 없습니다: {error}")
+        return
+
+    average = statistics["average_reviews_per_restaurant"]
+    variance = statistics["review_count_variance"]
+    average_text = f"{average:.2f}" if average is not None else "계산할 데이터 없음"
+    variance_text = f"{variance:.2f}" if variance is not None else "계산할 데이터 없음"
+
+    print(
+        "\n=== 수집 데이터 종합 통계 (MySQL DB) ===\n"
+        f"수집된 리뷰 수: {statistics['total_reviews']}개\n"
+        f"수집된 업체 수: {statistics['total_restaurants']}개\n"
+        f"수집된 reaction 종류: {statistics['total_reaction_types']}가지\n"
+        f"업체별 평균 리뷰 수: {average_text}개\n"
+        f"업체별 리뷰 수 분산(모집단): {variance_text}"
+    )
