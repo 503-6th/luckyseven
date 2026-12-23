@@ -1,0 +1,22 @@
+[project]
+name = "programv01"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "이젠", email = "andhfl@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "mysql-connector-python>=26.10.0",
+    "pandas>=3.1.2",
+    "python-dotenv>=1.2.4",
+    "selenium>=4.55.0",
+]
+
+[project.scripts]
+programv01 = "programv01:main"
+
+[build-system]
+requires = ["uv_build>=0.12.13,<0.13.0"]
+build-backend = "uv_build"

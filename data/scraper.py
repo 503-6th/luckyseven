@@ -5,7 +5,7 @@ import random
 import re
 import time
 from datetime import date
-from typing import Any
+from typing import Any, Literal
 from urllib.parse import quote
 
 from selenium import webdriver
@@ -242,6 +242,8 @@ def get_homes(driver: webdriver.Chrome, keyword: str) -> dict[str, str]:
         logging.warning("영업 시간 수집 실패: %s", keyword, exc_info=True)
 
     logging.info("업체 홈 정보 수집 완료: %s", keyword)
+    # 다음 수집 상세 페이지 넘어가기전 대기 코드 추가
+    _sleep_randomly("collection_next")
     return home
 
 
@@ -296,6 +298,8 @@ def get_menus(driver: webdriver.Chrome, keyword: str) -> dict[str, dict[str, str
         menu_dict[name] = {"menu_content": info, "price": price}
 
     logging.info("메뉴 %s개 수집 완료: %s", len(menu_dict), keyword)
+    # 다음 수집 상세 페이지 넘어가기전 대기 코드 추가
+    _sleep_randomly("collection_next")
     return menu_dict
 
 
@@ -328,7 +332,8 @@ def get_informations(driver: webdriver.Chrome, keyword: str) -> list[str]:
                 key,
                 keyword,
             )
-
+    # 다음 수집 상세 페이지 넘어가기전 대기 코드 추가
+    _sleep_randomly("collection_next")
     return information_list or [NONE_DATA]
 
 
@@ -345,11 +350,6 @@ def get_reviews(driver: webdriver.Chrome, keyword: str) -> list[dict[str, str]]:
         cutoff_date,
         sm.get_nonnegative_int("review", "date_limit_months"),
     )
-    driver.get(
-        "https://pcmap.place.naver.com/restaurant/"
-        f"{keyword}/review/visitor?reviewSort=recent"
-    )
-    _sleep_for("review_page")
 
     try:
         WebDriverWait(driver, 5).until(
@@ -491,6 +491,8 @@ def get_reviews(driver: webdriver.Chrome, keyword: str) -> list[dict[str, str]]:
         # 수정 전 원문: save_review_json(keyword, temp_list)
         common_utils.save_review_json(keyword, pending_reviews)
     logging.info("리뷰 %s개 수집 완료: %s", len(review_list), keyword)
+    # 다음 수집 상세 페이지 넘어가기전 대기 코드 추가
+    _sleep_randomly("collection_next")
     return review_list
 
 
@@ -540,26 +542,32 @@ def get_reaction(driver: webdriver.Chrome, keyword: str) -> dict[str, list[str]]
     except Exception:
         logging.exception("반응 집계 수집 실패: %s", keyword)
 
+    # 다음 수집 상세 페이지 넘어가기전 대기 코드 추가
+    _sleep_randomly("collection_next")
     return reaction_data
 
 
-def _confirm_continue(keyword: str) -> bool:
-    """다음 업체 수집 여부를 사용자에게 물어 계속 진행할지 반환합니다."""
+def _confirm_continue(keyword: str) -> Literal["continue", "stop", "automatic"]:
+    """다음 업체 수집을 계속할지, 자동 진행할지 사용자에게 묻습니다."""
     try:
         response = input(
-            f"{keyword} 수집 완료. 다음 업장도 계속 수집할까요? [y/N]: "
+            f"{keyword} 수집 완료. 다음 업장도 계속 수집할까요? "
+            "[y/N/a] (a: 이후 묻지 않고 계속): "
         ).strip().lower()
     except EOFError:
         response = ""
 
     if response in {"y", "yes"}:
-        return True
+        return "continue"
+    if response in {"a", "all"}:
+        logging.info("사용자 선택으로 남은 업체를 묻지 않고 계속 수집합니다.")
+        return "automatic"
 
     logging.info("사용자 응답이 없어 남은 업장 수집을 종료합니다.")
-    return False
+    return "stop"
 
 
-def main() -> None:
+def main(*, confirm_each_store: bool = True) -> None:
     """기존 데이터 저장, 신규 업체 수집, 리뷰·업체 데이터 DB 저장을 실행합니다."""
     common_utils.setup_logging()
     existing_stores = common_utils.get_store_info()
@@ -574,15 +582,17 @@ def main() -> None:
         return
 
     random.shuffle(keywords)
+    ask_before_next = True
     for index, keyword in enumerate(keywords):
         driver = None
         try:
             driver = create_driver()
             keyword_dict: dict[str, Any] = {
-                "total_reaction": get_reaction(driver, keyword),
+                # 페이지 요청횟수 줄이기 위해 '"total_reaction": get_reaction(driver, keyword),' 순서 바꿈
                 "home": get_homes(driver, keyword),
                 "menu": get_menus(driver, keyword),
                 "information": get_informations(driver, keyword),
+                "total_reaction": get_reaction(driver, keyword),
                 "review": [],
             }
             common_utils.save_info_to_json([keyword_dict])
@@ -597,8 +607,12 @@ def main() -> None:
                 driver.quit()
             _sleep_randomly("between_restaurants")
 
-        if index < len(keywords) - 1 and not _confirm_continue(keyword):
-            break
+        if index < len(keywords) - 1 and confirm_each_store and ask_before_next:
+            decision = _confirm_continue(keyword)
+            if decision == "stop":
+                break
+            if decision == "automatic":
+                ask_before_next = False
 
 
 if __name__ == "__main__":
