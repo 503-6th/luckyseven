@@ -12,3 +12,2251 @@
 2026-12-23 09:17:39,171 : INFO - 실행 경로: d:\KJH\DEV\Python\ProjectA\programV01
 2026-12-23 09:17:39,171 : INFO - 업체 리스트 파일 불러오기 성공: 354개
 2026-12-23 09:17:39,171 : INFO - 전체 354개 중 기수집 0개 제외 -> 354개 수집 예정
+2026-12-23 09:17:40,228 : INFO - 크롬 브라우저가 시작되었습니다.
+2026-12-23 09:18:00,602 : INFO - 추가 반응 항목이 없거나 더보기 버튼을 찾지 못했습니다.
+2026-12-23 09:18:04,231 : WARNING - 영업 시간 수집 실패: 1087830804
+Traceback (most recent call last):
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 236, in get_homes
+    driver.find_element(By.CSS_SELECTOR, toggle_selector).click()
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webdriver.py", line 1011, in find_element
+    return self.execute(Command.FIND_ELEMENT, {"using": by, "value": value})["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webdriver.py", line 569, in execute
+    self.error_handler.check_response(response)
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\errorhandler.py", line 234, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.NoSuchElementException: Message: no such element: Unable to locate element: {"method":"css selector","selector":"div.RMgN0"}
+  (Session info: chrome=159.0.8154.59); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#nosuchelementexception
+Stacktrace:
+Symbols not available. Dumping unresolved backtrace:
+	(No symbol) [0x7ff796d7e485]
+	(No symbol) [0x7ff796c7de40]
+	(No symbol) [0x7ff796b1156d]
+	(No symbol) [0x7ff79736acd1]
+	(No symbol) [0x7ff79736af2c]
+	(No symbol) [0x7ff797397017]
+	(No symbol) [0x7ff796b45941]
+	(No symbol) [0x7ff796b2a7eb]
+	(No symbol) [0x7ff796b2bb33]
+	(No symbol) [0x7ff797246a3f]
+	(No symbol) [0x7ff7972672f7]
+	(No symbol) [0x7ff79725b288]
+	(No symbol) [0x7ff796ea3a2e]
+	(No symbol) [0x7ff796c8e1a3]
+	(No symbol) [0x7ff796c88bd4]
+	(No symbol) [0x7ff796c88d5e]
+	(No symbol) [0x7ff796c70eec]
+	(No symbol) [0x7ffc2fe27374]
+	(No symbol) [0x7ffc309bcc91]
+
+2026-12-23 09:18:04,253 : INFO - 업체 홈 정보 수집 완료: 1087830804
+2026-12-23 09:18:07,615 : INFO - 메뉴 21개 수집 완료: 1087830804
+2026-12-23 09:18:10,288 : INFO - 파일 저장 완료: d:\KJH\DEV\Python\ProjectA\programV01\scraper\store_info_temp.json
+2026-12-23 09:18:10,328 : INFO - 리뷰 수집 기준일: 2026-09-23 (오늘 기준 3개월)
+2026-12-23 09:18:14,338 : INFO - 파일 저장 완료: d:\KJH\DEV\Python\ProjectA\programV01\scraper\reviews\1087830804_reviews.json
+2026-12-23 09:18:19,770 : INFO - 파일 저장 완료: d:\KJH\DEV\Python\ProjectA\programV01\scraper\reviews\1087830804_reviews.json
+2026-12-23 09:18:23,933 : INFO - 파일 저장 완료: d:\KJH\DEV\Python\ProjectA\programV01\scraper\reviews\1087830804_reviews.json
+2026-12-23 09:18:29,527 : INFO - 파일 저장 완료: d:\KJH\DEV\Python\ProjectA\programV01\scraper\reviews\1087830804_reviews.json
+2026-12-23 09:18:35,201 : INFO - 파일 저장 완료: d:\KJH\DEV\Python\ProjectA\programV01\scraper\reviews\1087830804_reviews.json
+2026-12-23 09:18:39,570 : INFO - 파일 저장 완료: d:\KJH\DEV\Python\ProjectA\programV01\scraper\reviews\1087830804_reviews.json
+2026-12-23 09:18:45,713 : INFO - 파일 저장 완료: d:\KJH\DEV\Python\ProjectA\programV01\scraper\reviews\1087830804_reviews.json
+2026-12-23 09:18:50,967 : INFO - 파일 저장 완료: d:\KJH\DEV\Python\ProjectA\programV01\scraper\reviews\1087830804_reviews.json
+2026-12-23 09:18:54,932 : INFO - 파일 저장 완료: d:\KJH\DEV\Python\ProjectA\programV01\scraper\reviews\1087830804_reviews.json
+2026-12-23 09:19:00,659 : INFO - 파일 저장 완료: d:\KJH\DEV\Python\ProjectA\programV01\scraper\reviews\1087830804_reviews.json
+2026-12-23 09:19:05,041 : INFO - 리뷰 수집 기준일(2026-09-23)보다 오래된 리뷰를 만나 수집을 종료합니다: 1087830804
+2026-12-23 09:19:05,049 : INFO - 파일 저장 완료: d:\KJH\DEV\Python\ProjectA\programV01\scraper\reviews\1087830804_reviews.json
+2026-12-23 09:19:05,050 : INFO - 리뷰 104개 수집 완료: 1087830804
+2026-12-23 09:19:05,586 : INFO - 업체 및 수집 데이터를 DB에 저장했습니다: 제주탐돈 (1087830804)
+2026-12-23 09:19:05,586 : INFO - 파일 저장 완료: d:\KJH\DEV\Python\ProjectA\programV01\scraper\store_info.json
+2026-12-23 09:19:05,586 : INFO - 업체 수집 및 저장 완료: 1087830804
+2026-12-23 09:31:50,213 : INFO - 크롬 브라우저가 시작되었습니다.
+2026-12-23 09:32:11,782 : INFO - 추가 반응 항목이 없거나 더보기 버튼을 찾지 못했습니다.
+2026-12-23 09:32:15,433 : WARNING - 영업 시간 수집 실패: 2028751151
+Traceback (most recent call last):
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 236, in get_homes
+    driver.find_element(By.CSS_SELECTOR, toggle_selector).click()
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webdriver.py", line 1011, in find_element
+    return self.execute(Command.FIND_ELEMENT, {"using": by, "value": value})["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webdriver.py", line 569, in execute
+    self.error_handler.check_response(response)
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\errorhandler.py", line 234, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.NoSuchElementException: Message: no such element: Unable to locate element: {"method":"css selector","selector":"div.RMgN0"}
+  (Session info: chrome=159.0.8154.59); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#nosuchelementexception
+Stacktrace:
+Symbols not available. Dumping unresolved backtrace:
+	(No symbol) [0x7ff796d7e485]
+	(No symbol) [0x7ff796c7de40]
+	(No symbol) [0x7ff796b1156d]
+	(No symbol) [0x7ff79736acd1]
+	(No symbol) [0x7ff79736af2c]
+	(No symbol) [0x7ff797397017]
+	(No symbol) [0x7ff796b45941]
+	(No symbol) [0x7ff796b2a7eb]
+	(No symbol) [0x7ff796b2bb33]
+	(No symbol) [0x7ff797246a3f]
+	(No symbol) [0x7ff7972672f7]
+	(No symbol) [0x7ff79725b288]
+	(No symbol) [0x7ff796ea3a2e]
+	(No symbol) [0x7ff796c8e1a3]
+	(No symbol) [0x7ff796c88bd4]
+	(No symbol) [0x7ff796c88d5e]
+	(No symbol) [0x7ff796c70eec]
+	(No symbol) [0x7ffc2fe27374]
+	(No symbol) [0x7ffc309bcc91]
+
+2026-12-23 09:32:15,434 : INFO - 업체 홈 정보 수집 완료: 2028751151
+2026-12-23 09:32:19,180 : WARNING - 메뉴 설명 수집 실패
+Traceback (most recent call last):
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 277, in get_menus
+    info_text = item.find_element(
+                ^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 566, in find_element
+    return self._execute(Command.FIND_CHILD_ELEMENT, {"using": by, "value": value})["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 532, in _execute
+    return self._parent.execute(command, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webdriver.py", line 569, in execute
+    self.error_handler.check_response(response)
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\errorhandler.py", line 234, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.NoSuchElementException: Message: no such element: Unable to locate element: {"method":"css selector","selector":"div.NjVSW, div.okI98"}
+  (Session info: chrome=159.0.8154.59); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#nosuchelementexception
+Stacktrace:
+Symbols not available. Dumping unresolved backtrace:
+	(No symbol) [0x7ff796d7e485]
+	(No symbol) [0x7ff796c7de40]
+	(No symbol) [0x7ff796b1156d]
+	(No symbol) [0x7ff79736acd1]
+	(No symbol) [0x7ff79736af2c]
+	(No symbol) [0x7ff797360f2c]
+	(No symbol) [0x7ff797360ed9]
+	(No symbol) [0x7ff797360e70]
+	(No symbol) [0x7ff796b45941]
+	(No symbol) [0x7ff796b2a7eb]
+	(No symbol) [0x7ff796b2bb33]
+	(No symbol) [0x7ff797246a3f]
+	(No symbol) [0x7ff7972672f7]
+	(No symbol) [0x7ff79725b288]
+	(No symbol) [0x7ff796ea3a2e]
+	(No symbol) [0x7ff796c8e1a3]
+	(No symbol) [0x7ff796c88bd4]
+	(No symbol) [0x7ff796c88d5e]
+	(No symbol) [0x7ff796c70eec]
+	(No symbol) [0x7ffc2fe27374]
+	(No symbol) [0x7ffc309bcc91]
+
+2026-12-23 09:32:19,243 : WARNING - 메뉴 설명 수집 실패
+Traceback (most recent call last):
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 277, in get_menus
+    info_text = item.find_element(
+                ^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 566, in find_element
+    return self._execute(Command.FIND_CHILD_ELEMENT, {"using": by, "value": value})["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 532, in _execute
+    return self._parent.execute(command, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webdriver.py", line 569, in execute
+    self.error_handler.check_response(response)
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\errorhandler.py", line 234, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.NoSuchElementException: Message: no such element: Unable to locate element: {"method":"css selector","selector":"div.NjVSW, div.okI98"}
+  (Session info: chrome=159.0.8154.59); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#nosuchelementexception
+Stacktrace:
+Symbols not available. Dumping unresolved backtrace:
+	(No symbol) [0x7ff796d7e485]
+	(No symbol) [0x7ff796c7de40]
+	(No symbol) [0x7ff796b1156d]
+	(No symbol) [0x7ff79736acd1]
+	(No symbol) [0x7ff79736af2c]
+	(No symbol) [0x7ff797360f2c]
+	(No symbol) [0x7ff797360ed9]
+	(No symbol) [0x7ff797360e70]
+	(No symbol) [0x7ff796b45941]
+	(No symbol) [0x7ff796b2a7eb]
+	(No symbol) [0x7ff796b2bb33]
+	(No symbol) [0x7ff797246a3f]
+	(No symbol) [0x7ff7972672f7]
+	(No symbol) [0x7ff79725b288]
+	(No symbol) [0x7ff796ea3a2e]
+	(No symbol) [0x7ff796c8e1a3]
+	(No symbol) [0x7ff796c88bd4]
+	(No symbol) [0x7ff796c88d5e]
+	(No symbol) [0x7ff796c70eec]
+	(No symbol) [0x7ffc2fe27374]
+	(No symbol) [0x7ffc309bcc91]
+
+2026-12-23 09:32:19,279 : WARNING - 메뉴 설명 수집 실패
+Traceback (most recent call last):
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 277, in get_menus
+    info_text = item.find_element(
+                ^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 566, in find_element
+    return self._execute(Command.FIND_CHILD_ELEMENT, {"using": by, "value": value})["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 532, in _execute
+    return self._parent.execute(command, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webdriver.py", line 569, in execute
+    self.error_handler.check_response(response)
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\errorhandler.py", line 234, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.NoSuchElementException: Message: no such element: Unable to locate element: {"method":"css selector","selector":"div.NjVSW, div.okI98"}
+  (Session info: chrome=159.0.8154.59); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#nosuchelementexception
+Stacktrace:
+Symbols not available. Dumping unresolved backtrace:
+	(No symbol) [0x7ff796d7e485]
+	(No symbol) [0x7ff796c7de40]
+	(No symbol) [0x7ff796b1156d]
+	(No symbol) [0x7ff79736acd1]
+	(No symbol) [0x7ff79736af2c]
+	(No symbol) [0x7ff797360f2c]
+	(No symbol) [0x7ff797360ed9]
+	(No symbol) [0x7ff797360e70]
+	(No symbol) [0x7ff796b45941]
+	(No symbol) [0x7ff796b2a7eb]
+	(No symbol) [0x7ff796b2bb33]
+	(No symbol) [0x7ff797246a3f]
+	(No symbol) [0x7ff7972672f7]
+	(No symbol) [0x7ff79725b288]
+	(No symbol) [0x7ff796ea3a2e]
+	(No symbol) [0x7ff796c8e1a3]
+	(No symbol) [0x7ff796c88bd4]
+	(No symbol) [0x7ff796c88d5e]
+	(No symbol) [0x7ff796c70eec]
+	(No symbol) [0x7ffc2fe27374]
+	(No symbol) [0x7ffc309bcc91]
+
+2026-12-23 09:32:19,306 : WARNING - 메뉴 설명 수집 실패
+Traceback (most recent call last):
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 277, in get_menus
+    info_text = item.find_element(
+                ^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 566, in find_element
+    return self._execute(Command.FIND_CHILD_ELEMENT, {"using": by, "value": value})["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 532, in _execute
+    return self._parent.execute(command, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webdriver.py", line 569, in execute
+    self.error_handler.check_response(response)
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\errorhandler.py", line 234, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.NoSuchElementException: Message: no such element: Unable to locate element: {"method":"css selector","selector":"div.NjVSW, div.okI98"}
+  (Session info: chrome=159.0.8154.59); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#nosuchelementexception
+Stacktrace:
+Symbols not available. Dumping unresolved backtrace:
+	(No symbol) [0x7ff796d7e485]
+	(No symbol) [0x7ff796c7de40]
+	(No symbol) [0x7ff796b1156d]
+	(No symbol) [0x7ff79736acd1]
+	(No symbol) [0x7ff79736af2c]
+	(No symbol) [0x7ff797360f2c]
+	(No symbol) [0x7ff797360ed9]
+	(No symbol) [0x7ff797360e70]
+	(No symbol) [0x7ff796b45941]
+	(No symbol) [0x7ff796b2a7eb]
+	(No symbol) [0x7ff796b2bb33]
+	(No symbol) [0x7ff797246a3f]
+	(No symbol) [0x7ff7972672f7]
+	(No symbol) [0x7ff79725b288]
+	(No symbol) [0x7ff796ea3a2e]
+	(No symbol) [0x7ff796c8e1a3]
+	(No symbol) [0x7ff796c88bd4]
+	(No symbol) [0x7ff796c88d5e]
+	(No symbol) [0x7ff796c70eec]
+	(No symbol) [0x7ffc2fe27374]
+	(No symbol) [0x7ffc309bcc91]
+
+2026-12-23 09:32:19,337 : WARNING - 메뉴 설명 수집 실패
+Traceback (most recent call last):
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 277, in get_menus
+    info_text = item.find_element(
+                ^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 566, in find_element
+    return self._execute(Command.FIND_CHILD_ELEMENT, {"using": by, "value": value})["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 532, in _execute
+    return self._parent.execute(command, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webdriver.py", line 569, in execute
+    self.error_handler.check_response(response)
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\errorhandler.py", line 234, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.NoSuchElementException: Message: no such element: Unable to locate element: {"method":"css selector","selector":"div.NjVSW, div.okI98"}
+  (Session info: chrome=159.0.8154.59); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#nosuchelementexception
+Stacktrace:
+Symbols not available. Dumping unresolved backtrace:
+	(No symbol) [0x7ff796d7e485]
+	(No symbol) [0x7ff796c7de40]
+	(No symbol) [0x7ff796b1156d]
+	(No symbol) [0x7ff79736acd1]
+	(No symbol) [0x7ff79736af2c]
+	(No symbol) [0x7ff797360f2c]
+	(No symbol) [0x7ff797360ed9]
+	(No symbol) [0x7ff797360e70]
+	(No symbol) [0x7ff796b45941]
+	(No symbol) [0x7ff796b2a7eb]
+	(No symbol) [0x7ff796b2bb33]
+	(No symbol) [0x7ff797246a3f]
+	(No symbol) [0x7ff7972672f7]
+	(No symbol) [0x7ff79725b288]
+	(No symbol) [0x7ff796ea3a2e]
+	(No symbol) [0x7ff796c8e1a3]
+	(No symbol) [0x7ff796c88bd4]
+	(No symbol) [0x7ff796c88d5e]
+	(No symbol) [0x7ff796c70eec]
+	(No symbol) [0x7ffc2fe27374]
+	(No symbol) [0x7ffc309bcc91]
+
+2026-12-23 09:32:19,364 : WARNING - 메뉴 설명 수집 실패
+Traceback (most recent call last):
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 277, in get_menus
+    info_text = item.find_element(
+                ^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 566, in find_element
+    return self._execute(Command.FIND_CHILD_ELEMENT, {"using": by, "value": value})["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 532, in _execute
+    return self._parent.execute(command, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webdriver.py", line 569, in execute
+    self.error_handler.check_response(response)
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\errorhandler.py", line 234, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.NoSuchElementException: Message: no such element: Unable to locate element: {"method":"css selector","selector":"div.NjVSW, div.okI98"}
+  (Session info: chrome=159.0.8154.59); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#nosuchelementexception
+Stacktrace:
+Symbols not available. Dumping unresolved backtrace:
+	(No symbol) [0x7ff796d7e485]
+	(No symbol) [0x7ff796c7de40]
+	(No symbol) [0x7ff796b1156d]
+	(No symbol) [0x7ff79736acd1]
+	(No symbol) [0x7ff79736af2c]
+	(No symbol) [0x7ff797360f2c]
+	(No symbol) [0x7ff797360ed9]
+	(No symbol) [0x7ff797360e70]
+	(No symbol) [0x7ff796b45941]
+	(No symbol) [0x7ff796b2a7eb]
+	(No symbol) [0x7ff796b2bb33]
+	(No symbol) [0x7ff797246a3f]
+	(No symbol) [0x7ff7972672f7]
+	(No symbol) [0x7ff79725b288]
+	(No symbol) [0x7ff796ea3a2e]
+	(No symbol) [0x7ff796c8e1a3]
+	(No symbol) [0x7ff796c88bd4]
+	(No symbol) [0x7ff796c88d5e]
+	(No symbol) [0x7ff796c70eec]
+	(No symbol) [0x7ffc2fe27374]
+	(No symbol) [0x7ffc309bcc91]
+
+2026-12-23 09:32:19,390 : WARNING - 메뉴 설명 수집 실패
+Traceback (most recent call last):
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 277, in get_menus
+    info_text = item.find_element(
+                ^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 566, in find_element
+    return self._execute(Command.FIND_CHILD_ELEMENT, {"using": by, "value": value})["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 532, in _execute
+    return self._parent.execute(command, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webdriver.py", line 569, in execute
+    self.error_handler.check_response(response)
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\errorhandler.py", line 234, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.NoSuchElementException: Message: no such element: Unable to locate element: {"method":"css selector","selector":"div.NjVSW, div.okI98"}
+  (Session info: chrome=159.0.8154.59); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#nosuchelementexception
+Stacktrace:
+Symbols not available. Dumping unresolved backtrace:
+	(No symbol) [0x7ff796d7e485]
+	(No symbol) [0x7ff796c7de40]
+	(No symbol) [0x7ff796b1156d]
+	(No symbol) [0x7ff79736acd1]
+	(No symbol) [0x7ff79736af2c]
+	(No symbol) [0x7ff797360f2c]
+	(No symbol) [0x7ff797360ed9]
+	(No symbol) [0x7ff797360e70]
+	(No symbol) [0x7ff796b45941]
+	(No symbol) [0x7ff796b2a7eb]
+	(No symbol) [0x7ff796b2bb33]
+	(No symbol) [0x7ff797246a3f]
+	(No symbol) [0x7ff7972672f7]
+	(No symbol) [0x7ff79725b288]
+	(No symbol) [0x7ff796ea3a2e]
+	(No symbol) [0x7ff796c8e1a3]
+	(No symbol) [0x7ff796c88bd4]
+	(No symbol) [0x7ff796c88d5e]
+	(No symbol) [0x7ff796c70eec]
+	(No symbol) [0x7ffc2fe27374]
+	(No symbol) [0x7ffc309bcc91]
+
+2026-12-23 09:32:19,445 : WARNING - 메뉴 설명 수집 실패
+Traceback (most recent call last):
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 277, in get_menus
+    info_text = item.find_element(
+                ^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 566, in find_element
+    return self._execute(Command.FIND_CHILD_ELEMENT, {"using": by, "value": value})["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 532, in _execute
+    return self._parent.execute(command, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webdriver.py", line 569, in execute
+    self.error_handler.check_response(response)
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\errorhandler.py", line 234, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.NoSuchElementException: Message: no such element: Unable to locate element: {"method":"css selector","selector":"div.NjVSW, div.okI98"}
+  (Session info: chrome=159.0.8154.59); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#nosuchelementexception
+Stacktrace:
+Symbols not available. Dumping unresolved backtrace:
+	(No symbol) [0x7ff796d7e485]
+	(No symbol) [0x7ff796c7de40]
+	(No symbol) [0x7ff796b1156d]
+	(No symbol) [0x7ff79736acd1]
+	(No symbol) [0x7ff79736af2c]
+	(No symbol) [0x7ff797360f2c]
+	(No symbol) [0x7ff797360ed9]
+	(No symbol) [0x7ff797360e70]
+	(No symbol) [0x7ff796b45941]
+	(No symbol) [0x7ff796b2a7eb]
+	(No symbol) [0x7ff796b2bb33]
+	(No symbol) [0x7ff797246a3f]
+	(No symbol) [0x7ff7972672f7]
+	(No symbol) [0x7ff79725b288]
+	(No symbol) [0x7ff796ea3a2e]
+	(No symbol) [0x7ff796c8e1a3]
+	(No symbol) [0x7ff796c88bd4]
+	(No symbol) [0x7ff796c88d5e]
+	(No symbol) [0x7ff796c70eec]
+	(No symbol) [0x7ffc2fe27374]
+	(No symbol) [0x7ffc309bcc91]
+
+2026-12-23 09:32:19,474 : WARNING - 메뉴 설명 수집 실패
+Traceback (most recent call last):
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 277, in get_menus
+    info_text = item.find_element(
+                ^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 566, in find_element
+    return self._execute(Command.FIND_CHILD_ELEMENT, {"using": by, "value": value})["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 532, in _execute
+    return self._parent.execute(command, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webdriver.py", line 569, in execute
+    self.error_handler.check_response(response)
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\errorhandler.py", line 234, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.NoSuchElementException: Message: no such element: Unable to locate element: {"method":"css selector","selector":"div.NjVSW, div.okI98"}
+  (Session info: chrome=159.0.8154.59); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#nosuchelementexception
+Stacktrace:
+Symbols not available. Dumping unresolved backtrace:
+	(No symbol) [0x7ff796d7e485]
+	(No symbol) [0x7ff796c7de40]
+	(No symbol) [0x7ff796b1156d]
+	(No symbol) [0x7ff79736acd1]
+	(No symbol) [0x7ff79736af2c]
+	(No symbol) [0x7ff797360f2c]
+	(No symbol) [0x7ff797360ed9]
+	(No symbol) [0x7ff797360e70]
+	(No symbol) [0x7ff796b45941]
+	(No symbol) [0x7ff796b2a7eb]
+	(No symbol) [0x7ff796b2bb33]
+	(No symbol) [0x7ff797246a3f]
+	(No symbol) [0x7ff7972672f7]
+	(No symbol) [0x7ff79725b288]
+	(No symbol) [0x7ff796ea3a2e]
+	(No symbol) [0x7ff796c8e1a3]
+	(No symbol) [0x7ff796c88bd4]
+	(No symbol) [0x7ff796c88d5e]
+	(No symbol) [0x7ff796c70eec]
+	(No symbol) [0x7ffc2fe27374]
+	(No symbol) [0x7ffc309bcc91]
+
+2026-12-23 09:32:19,506 : WARNING - 메뉴 설명 수집 실패
+Traceback (most recent call last):
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 277, in get_menus
+    info_text = item.find_element(
+                ^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 566, in find_element
+    return self._execute(Command.FIND_CHILD_ELEMENT, {"using": by, "value": value})["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 532, in _execute
+    return self._parent.execute(command, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webdriver.py", line 569, in execute
+    self.error_handler.check_response(response)
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\errorhandler.py", line 234, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.NoSuchElementException: Message: no such element: Unable to locate element: {"method":"css selector","selector":"div.NjVSW, div.okI98"}
+  (Session info: chrome=159.0.8154.59); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#nosuchelementexception
+Stacktrace:
+Symbols not available. Dumping unresolved backtrace:
+	(No symbol) [0x7ff796d7e485]
+	(No symbol) [0x7ff796c7de40]
+	(No symbol) [0x7ff796b1156d]
+	(No symbol) [0x7ff79736acd1]
+	(No symbol) [0x7ff79736af2c]
+	(No symbol) [0x7ff797360f2c]
+	(No symbol) [0x7ff797360ed9]
+	(No symbol) [0x7ff797360e70]
+	(No symbol) [0x7ff796b45941]
+	(No symbol) [0x7ff796b2a7eb]
+	(No symbol) [0x7ff796b2bb33]
+	(No symbol) [0x7ff797246a3f]
+	(No symbol) [0x7ff7972672f7]
+	(No symbol) [0x7ff79725b288]
+	(No symbol) [0x7ff796ea3a2e]
+	(No symbol) [0x7ff796c8e1a3]
+	(No symbol) [0x7ff796c88bd4]
+	(No symbol) [0x7ff796c88d5e]
+	(No symbol) [0x7ff796c70eec]
+	(No symbol) [0x7ffc2fe27374]
+	(No symbol) [0x7ffc309bcc91]
+
+2026-12-23 09:32:19,618 : WARNING - 메뉴 설명 수집 실패
+Traceback (most recent call last):
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 277, in get_menus
+    info_text = item.find_element(
+                ^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 566, in find_element
+    return self._execute(Command.FIND_CHILD_ELEMENT, {"using": by, "value": value})["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 532, in _execute
+    return self._parent.execute(command, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webdriver.py", line 569, in execute
+    self.error_handler.check_response(response)
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\errorhandler.py", line 234, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.NoSuchElementException: Message: no such element: Unable to locate element: {"method":"css selector","selector":"div.NjVSW, div.okI98"}
+  (Session info: chrome=159.0.8154.59); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#nosuchelementexception
+Stacktrace:
+Symbols not available. Dumping unresolved backtrace:
+	(No symbol) [0x7ff796d7e485]
+	(No symbol) [0x7ff796c7de40]
+	(No symbol) [0x7ff796b1156d]
+	(No symbol) [0x7ff79736acd1]
+	(No symbol) [0x7ff79736af2c]
+	(No symbol) [0x7ff797360f2c]
+	(No symbol) [0x7ff797360ed9]
+	(No symbol) [0x7ff797360e70]
+	(No symbol) [0x7ff796b45941]
+	(No symbol) [0x7ff796b2a7eb]
+	(No symbol) [0x7ff796b2bb33]
+	(No symbol) [0x7ff797246a3f]
+	(No symbol) [0x7ff7972672f7]
+	(No symbol) [0x7ff79725b288]
+	(No symbol) [0x7ff796ea3a2e]
+	(No symbol) [0x7ff796c8e1a3]
+	(No symbol) [0x7ff796c88bd4]
+	(No symbol) [0x7ff796c88d5e]
+	(No symbol) [0x7ff796c70eec]
+	(No symbol) [0x7ffc2fe27374]
+	(No symbol) [0x7ffc309bcc91]
+
+2026-12-23 09:32:19,643 : WARNING - 메뉴 설명 수집 실패
+Traceback (most recent call last):
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 277, in get_menus
+    info_text = item.find_element(
+                ^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 566, in find_element
+    return self._execute(Command.FIND_CHILD_ELEMENT, {"using": by, "value": value})["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 532, in _execute
+    return self._parent.execute(command, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webdriver.py", line 569, in execute
+    self.error_handler.check_response(response)
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\errorhandler.py", line 234, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.NoSuchElementException: Message: no such element: Unable to locate element: {"method":"css selector","selector":"div.NjVSW, div.okI98"}
+  (Session info: chrome=159.0.8154.59); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#nosuchelementexception
+Stacktrace:
+Symbols not available. Dumping unresolved backtrace:
+	(No symbol) [0x7ff796d7e485]
+	(No symbol) [0x7ff796c7de40]
+	(No symbol) [0x7ff796b1156d]
+	(No symbol) [0x7ff79736acd1]
+	(No symbol) [0x7ff79736af2c]
+	(No symbol) [0x7ff797360f2c]
+	(No symbol) [0x7ff797360ed9]
+	(No symbol) [0x7ff797360e70]
+	(No symbol) [0x7ff796b45941]
+	(No symbol) [0x7ff796b2a7eb]
+	(No symbol) [0x7ff796b2bb33]
+	(No symbol) [0x7ff797246a3f]
+	(No symbol) [0x7ff7972672f7]
+	(No symbol) [0x7ff79725b288]
+	(No symbol) [0x7ff796ea3a2e]
+	(No symbol) [0x7ff796c8e1a3]
+	(No symbol) [0x7ff796c88bd4]
+	(No symbol) [0x7ff796c88d5e]
+	(No symbol) [0x7ff796c70eec]
+	(No symbol) [0x7ffc2fe27374]
+	(No symbol) [0x7ffc309bcc91]
+
+2026-12-23 09:32:19,671 : WARNING - 메뉴 설명 수집 실패
+Traceback (most recent call last):
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 277, in get_menus
+    info_text = item.find_element(
+                ^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 566, in find_element
+    return self._execute(Command.FIND_CHILD_ELEMENT, {"using": by, "value": value})["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 532, in _execute
+    return self._parent.execute(command, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webdriver.py", line 569, in execute
+    self.error_handler.check_response(response)
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\errorhandler.py", line 234, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.NoSuchElementException: Message: no such element: Unable to locate element: {"method":"css selector","selector":"div.NjVSW, div.okI98"}
+  (Session info: chrome=159.0.8154.59); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#nosuchelementexception
+Stacktrace:
+Symbols not available. Dumping unresolved backtrace:
+	(No symbol) [0x7ff796d7e485]
+	(No symbol) [0x7ff796c7de40]
+	(No symbol) [0x7ff796b1156d]
+	(No symbol) [0x7ff79736acd1]
+	(No symbol) [0x7ff79736af2c]
+	(No symbol) [0x7ff797360f2c]
+	(No symbol) [0x7ff797360ed9]
+	(No symbol) [0x7ff797360e70]
+	(No symbol) [0x7ff796b45941]
+	(No symbol) [0x7ff796b2a7eb]
+	(No symbol) [0x7ff796b2bb33]
+	(No symbol) [0x7ff797246a3f]
+	(No symbol) [0x7ff7972672f7]
+	(No symbol) [0x7ff79725b288]
+	(No symbol) [0x7ff796ea3a2e]
+	(No symbol) [0x7ff796c8e1a3]
+	(No symbol) [0x7ff796c88bd4]
+	(No symbol) [0x7ff796c88d5e]
+	(No symbol) [0x7ff796c70eec]
+	(No symbol) [0x7ffc2fe27374]
+	(No symbol) [0x7ffc309bcc91]
+
+2026-12-23 09:32:19,700 : WARNING - 메뉴 설명 수집 실패
+Traceback (most recent call last):
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 277, in get_menus
+    info_text = item.find_element(
+                ^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 566, in find_element
+    return self._execute(Command.FIND_CHILD_ELEMENT, {"using": by, "value": value})["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 532, in _execute
+    return self._parent.execute(command, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webdriver.py", line 569, in execute
+    self.error_handler.check_response(response)
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\errorhandler.py", line 234, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.NoSuchElementException: Message: no such element: Unable to locate element: {"method":"css selector","selector":"div.NjVSW, div.okI98"}
+  (Session info: chrome=159.0.8154.59); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#nosuchelementexception
+Stacktrace:
+Symbols not available. Dumping unresolved backtrace:
+	(No symbol) [0x7ff796d7e485]
+	(No symbol) [0x7ff796c7de40]
+	(No symbol) [0x7ff796b1156d]
+	(No symbol) [0x7ff79736acd1]
+	(No symbol) [0x7ff79736af2c]
+	(No symbol) [0x7ff797360f2c]
+	(No symbol) [0x7ff797360ed9]
+	(No symbol) [0x7ff797360e70]
+	(No symbol) [0x7ff796b45941]
+	(No symbol) [0x7ff796b2a7eb]
+	(No symbol) [0x7ff796b2bb33]
+	(No symbol) [0x7ff797246a3f]
+	(No symbol) [0x7ff7972672f7]
+	(No symbol) [0x7ff79725b288]
+	(No symbol) [0x7ff796ea3a2e]
+	(No symbol) [0x7ff796c8e1a3]
+	(No symbol) [0x7ff796c88bd4]
+	(No symbol) [0x7ff796c88d5e]
+	(No symbol) [0x7ff796c70eec]
+	(No symbol) [0x7ffc2fe27374]
+	(No symbol) [0x7ffc309bcc91]
+
+2026-12-23 09:32:19,729 : WARNING - 메뉴 설명 수집 실패
+Traceback (most recent call last):
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 277, in get_menus
+    info_text = item.find_element(
+                ^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 566, in find_element
+    return self._execute(Command.FIND_CHILD_ELEMENT, {"using": by, "value": value})["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 532, in _execute
+    return self._parent.execute(command, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webdriver.py", line 569, in execute
+    self.error_handler.check_response(response)
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\errorhandler.py", line 234, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.NoSuchElementException: Message: no such element: Unable to locate element: {"method":"css selector","selector":"div.NjVSW, div.okI98"}
+  (Session info: chrome=159.0.8154.59); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#nosuchelementexception
+Stacktrace:
+Symbols not available. Dumping unresolved backtrace:
+	(No symbol) [0x7ff796d7e485]
+	(No symbol) [0x7ff796c7de40]
+	(No symbol) [0x7ff796b1156d]
+	(No symbol) [0x7ff79736acd1]
+	(No symbol) [0x7ff79736af2c]
+	(No symbol) [0x7ff797360f2c]
+	(No symbol) [0x7ff797360ed9]
+	(No symbol) [0x7ff797360e70]
+	(No symbol) [0x7ff796b45941]
+	(No symbol) [0x7ff796b2a7eb]
+	(No symbol) [0x7ff796b2bb33]
+	(No symbol) [0x7ff797246a3f]
+	(No symbol) [0x7ff7972672f7]
+	(No symbol) [0x7ff79725b288]
+	(No symbol) [0x7ff796ea3a2e]
+	(No symbol) [0x7ff796c8e1a3]
+	(No symbol) [0x7ff796c88bd4]
+	(No symbol) [0x7ff796c88d5e]
+	(No symbol) [0x7ff796c70eec]
+	(No symbol) [0x7ffc2fe27374]
+	(No symbol) [0x7ffc309bcc91]
+
+2026-12-23 09:32:19,758 : WARNING - 메뉴 설명 수집 실패
+Traceback (most recent call last):
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 277, in get_menus
+    info_text = item.find_element(
+                ^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 566, in find_element
+    return self._execute(Command.FIND_CHILD_ELEMENT, {"using": by, "value": value})["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 532, in _execute
+    return self._parent.execute(command, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webdriver.py", line 569, in execute
+    self.error_handler.check_response(response)
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\errorhandler.py", line 234, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.NoSuchElementException: Message: no such element: Unable to locate element: {"method":"css selector","selector":"div.NjVSW, div.okI98"}
+  (Session info: chrome=159.0.8154.59); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#nosuchelementexception
+Stacktrace:
+Symbols not available. Dumping unresolved backtrace:
+	(No symbol) [0x7ff796d7e485]
+	(No symbol) [0x7ff796c7de40]
+	(No symbol) [0x7ff796b1156d]
+	(No symbol) [0x7ff79736acd1]
+	(No symbol) [0x7ff79736af2c]
+	(No symbol) [0x7ff797360f2c]
+	(No symbol) [0x7ff797360ed9]
+	(No symbol) [0x7ff797360e70]
+	(No symbol) [0x7ff796b45941]
+	(No symbol) [0x7ff796b2a7eb]
+	(No symbol) [0x7ff796b2bb33]
+	(No symbol) [0x7ff797246a3f]
+	(No symbol) [0x7ff7972672f7]
+	(No symbol) [0x7ff79725b288]
+	(No symbol) [0x7ff796ea3a2e]
+	(No symbol) [0x7ff796c8e1a3]
+	(No symbol) [0x7ff796c88bd4]
+	(No symbol) [0x7ff796c88d5e]
+	(No symbol) [0x7ff796c70eec]
+	(No symbol) [0x7ffc2fe27374]
+	(No symbol) [0x7ffc309bcc91]
+
+2026-12-23 09:32:19,784 : WARNING - 메뉴 설명 수집 실패
+Traceback (most recent call last):
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 277, in get_menus
+    info_text = item.find_element(
+                ^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 566, in find_element
+    return self._execute(Command.FIND_CHILD_ELEMENT, {"using": by, "value": value})["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 532, in _execute
+    return self._parent.execute(command, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webdriver.py", line 569, in execute
+    self.error_handler.check_response(response)
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\errorhandler.py", line 234, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.NoSuchElementException: Message: no such element: Unable to locate element: {"method":"css selector","selector":"div.NjVSW, div.okI98"}
+  (Session info: chrome=159.0.8154.59); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#nosuchelementexception
+Stacktrace:
+Symbols not available. Dumping unresolved backtrace:
+	(No symbol) [0x7ff796d7e485]
+	(No symbol) [0x7ff796c7de40]
+	(No symbol) [0x7ff796b1156d]
+	(No symbol) [0x7ff79736acd1]
+	(No symbol) [0x7ff79736af2c]
+	(No symbol) [0x7ff797360f2c]
+	(No symbol) [0x7ff797360ed9]
+	(No symbol) [0x7ff797360e70]
+	(No symbol) [0x7ff796b45941]
+	(No symbol) [0x7ff796b2a7eb]
+	(No symbol) [0x7ff796b2bb33]
+	(No symbol) [0x7ff797246a3f]
+	(No symbol) [0x7ff7972672f7]
+	(No symbol) [0x7ff79725b288]
+	(No symbol) [0x7ff796ea3a2e]
+	(No symbol) [0x7ff796c8e1a3]
+	(No symbol) [0x7ff796c88bd4]
+	(No symbol) [0x7ff796c88d5e]
+	(No symbol) [0x7ff796c70eec]
+	(No symbol) [0x7ffc2fe27374]
+	(No symbol) [0x7ffc309bcc91]
+
+2026-12-23 09:32:19,813 : WARNING - 메뉴 설명 수집 실패
+Traceback (most recent call last):
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 277, in get_menus
+    info_text = item.find_element(
+                ^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 566, in find_element
+    return self._execute(Command.FIND_CHILD_ELEMENT, {"using": by, "value": value})["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 532, in _execute
+    return self._parent.execute(command, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webdriver.py", line 569, in execute
+    self.error_handler.check_response(response)
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\errorhandler.py", line 234, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.NoSuchElementException: Message: no such element: Unable to locate element: {"method":"css selector","selector":"div.NjVSW, div.okI98"}
+  (Session info: chrome=159.0.8154.59); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#nosuchelementexception
+Stacktrace:
+Symbols not available. Dumping unresolved backtrace:
+	(No symbol) [0x7ff796d7e485]
+	(No symbol) [0x7ff796c7de40]
+	(No symbol) [0x7ff796b1156d]
+	(No symbol) [0x7ff79736acd1]
+	(No symbol) [0x7ff79736af2c]
+	(No symbol) [0x7ff797360f2c]
+	(No symbol) [0x7ff797360ed9]
+	(No symbol) [0x7ff797360e70]
+	(No symbol) [0x7ff796b45941]
+	(No symbol) [0x7ff796b2a7eb]
+	(No symbol) [0x7ff796b2bb33]
+	(No symbol) [0x7ff797246a3f]
+	(No symbol) [0x7ff7972672f7]
+	(No symbol) [0x7ff79725b288]
+	(No symbol) [0x7ff796ea3a2e]
+	(No symbol) [0x7ff796c8e1a3]
+	(No symbol) [0x7ff796c88bd4]
+	(No symbol) [0x7ff796c88d5e]
+	(No symbol) [0x7ff796c70eec]
+	(No symbol) [0x7ffc2fe27374]
+	(No symbol) [0x7ffc309bcc91]
+
+2026-12-23 09:32:19,843 : WARNING - 메뉴 설명 수집 실패
+Traceback (most recent call last):
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 277, in get_menus
+    info_text = item.find_element(
+                ^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 566, in find_element
+    return self._execute(Command.FIND_CHILD_ELEMENT, {"using": by, "value": value})["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 532, in _execute
+    return self._parent.execute(command, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webdriver.py", line 569, in execute
+    self.error_handler.check_response(response)
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\errorhandler.py", line 234, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.NoSuchElementException: Message: no such element: Unable to locate element: {"method":"css selector","selector":"div.NjVSW, div.okI98"}
+  (Session info: chrome=159.0.8154.59); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#nosuchelementexception
+Stacktrace:
+Symbols not available. Dumping unresolved backtrace:
+	(No symbol) [0x7ff796d7e485]
+	(No symbol) [0x7ff796c7de40]
+	(No symbol) [0x7ff796b1156d]
+	(No symbol) [0x7ff79736acd1]
+	(No symbol) [0x7ff79736af2c]
+	(No symbol) [0x7ff797360f2c]
+	(No symbol) [0x7ff797360ed9]
+	(No symbol) [0x7ff797360e70]
+	(No symbol) [0x7ff796b45941]
+	(No symbol) [0x7ff796b2a7eb]
+	(No symbol) [0x7ff796b2bb33]
+	(No symbol) [0x7ff797246a3f]
+	(No symbol) [0x7ff7972672f7]
+	(No symbol) [0x7ff79725b288]
+	(No symbol) [0x7ff796ea3a2e]
+	(No symbol) [0x7ff796c8e1a3]
+	(No symbol) [0x7ff796c88bd4]
+	(No symbol) [0x7ff796c88d5e]
+	(No symbol) [0x7ff796c70eec]
+	(No symbol) [0x7ffc2fe27374]
+	(No symbol) [0x7ffc309bcc91]
+
+2026-12-23 09:32:19,879 : WARNING - 메뉴 설명 수집 실패
+Traceback (most recent call last):
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 277, in get_menus
+    info_text = item.find_element(
+                ^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 566, in find_element
+    return self._execute(Command.FIND_CHILD_ELEMENT, {"using": by, "value": value})["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 532, in _execute
+    return self._parent.execute(command, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webdriver.py", line 569, in execute
+    self.error_handler.check_response(response)
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\errorhandler.py", line 234, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.NoSuchElementException: Message: no such element: Unable to locate element: {"method":"css selector","selector":"div.NjVSW, div.okI98"}
+  (Session info: chrome=159.0.8154.59); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#nosuchelementexception
+Stacktrace:
+Symbols not available. Dumping unresolved backtrace:
+	(No symbol) [0x7ff796d7e485]
+	(No symbol) [0x7ff796c7de40]
+	(No symbol) [0x7ff796b1156d]
+	(No symbol) [0x7ff79736acd1]
+	(No symbol) [0x7ff79736af2c]
+	(No symbol) [0x7ff797360f2c]
+	(No symbol) [0x7ff797360ed9]
+	(No symbol) [0x7ff797360e70]
+	(No symbol) [0x7ff796b45941]
+	(No symbol) [0x7ff796b2a7eb]
+	(No symbol) [0x7ff796b2bb33]
+	(No symbol) [0x7ff797246a3f]
+	(No symbol) [0x7ff7972672f7]
+	(No symbol) [0x7ff79725b288]
+	(No symbol) [0x7ff796ea3a2e]
+	(No symbol) [0x7ff796c8e1a3]
+	(No symbol) [0x7ff796c88bd4]
+	(No symbol) [0x7ff796c88d5e]
+	(No symbol) [0x7ff796c70eec]
+	(No symbol) [0x7ffc2fe27374]
+	(No symbol) [0x7ffc309bcc91]
+
+2026-12-23 09:32:19,910 : WARNING - 메뉴 설명 수집 실패
+Traceback (most recent call last):
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 277, in get_menus
+    info_text = item.find_element(
+                ^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 566, in find_element
+    return self._execute(Command.FIND_CHILD_ELEMENT, {"using": by, "value": value})["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 532, in _execute
+    return self._parent.execute(command, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webdriver.py", line 569, in execute
+    self.error_handler.check_response(response)
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\errorhandler.py", line 234, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.NoSuchElementException: Message: no such element: Unable to locate element: {"method":"css selector","selector":"div.NjVSW, div.okI98"}
+  (Session info: chrome=159.0.8154.59); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#nosuchelementexception
+Stacktrace:
+Symbols not available. Dumping unresolved backtrace:
+	(No symbol) [0x7ff796d7e485]
+	(No symbol) [0x7ff796c7de40]
+	(No symbol) [0x7ff796b1156d]
+	(No symbol) [0x7ff79736acd1]
+	(No symbol) [0x7ff79736af2c]
+	(No symbol) [0x7ff797360f2c]
+	(No symbol) [0x7ff797360ed9]
+	(No symbol) [0x7ff797360e70]
+	(No symbol) [0x7ff796b45941]
+	(No symbol) [0x7ff796b2a7eb]
+	(No symbol) [0x7ff796b2bb33]
+	(No symbol) [0x7ff797246a3f]
+	(No symbol) [0x7ff7972672f7]
+	(No symbol) [0x7ff79725b288]
+	(No symbol) [0x7ff796ea3a2e]
+	(No symbol) [0x7ff796c8e1a3]
+	(No symbol) [0x7ff796c88bd4]
+	(No symbol) [0x7ff796c88d5e]
+	(No symbol) [0x7ff796c70eec]
+	(No symbol) [0x7ffc2fe27374]
+	(No symbol) [0x7ffc309bcc91]
+
+2026-12-23 09:32:20,005 : WARNING - 메뉴 설명 수집 실패
+Traceback (most recent call last):
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 277, in get_menus
+    info_text = item.find_element(
+                ^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 566, in find_element
+    return self._execute(Command.FIND_CHILD_ELEMENT, {"using": by, "value": value})["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 532, in _execute
+    return self._parent.execute(command, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webdriver.py", line 569, in execute
+    self.error_handler.check_response(response)
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\errorhandler.py", line 234, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.NoSuchElementException: Message: no such element: Unable to locate element: {"method":"css selector","selector":"div.NjVSW, div.okI98"}
+  (Session info: chrome=159.0.8154.59); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#nosuchelementexception
+Stacktrace:
+Symbols not available. Dumping unresolved backtrace:
+	(No symbol) [0x7ff796d7e485]
+	(No symbol) [0x7ff796c7de40]
+	(No symbol) [0x7ff796b1156d]
+	(No symbol) [0x7ff79736acd1]
+	(No symbol) [0x7ff79736af2c]
+	(No symbol) [0x7ff797360f2c]
+	(No symbol) [0x7ff797360ed9]
+	(No symbol) [0x7ff797360e70]
+	(No symbol) [0x7ff796b45941]
+	(No symbol) [0x7ff796b2a7eb]
+	(No symbol) [0x7ff796b2bb33]
+	(No symbol) [0x7ff797246a3f]
+	(No symbol) [0x7ff7972672f7]
+	(No symbol) [0x7ff79725b288]
+	(No symbol) [0x7ff796ea3a2e]
+	(No symbol) [0x7ff796c8e1a3]
+	(No symbol) [0x7ff796c88bd4]
+	(No symbol) [0x7ff796c88d5e]
+	(No symbol) [0x7ff796c70eec]
+	(No symbol) [0x7ffc2fe27374]
+	(No symbol) [0x7ffc309bcc91]
+
+2026-12-23 09:32:20,036 : WARNING - 메뉴 설명 수집 실패
+Traceback (most recent call last):
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 277, in get_menus
+    info_text = item.find_element(
+                ^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 566, in find_element
+    return self._execute(Command.FIND_CHILD_ELEMENT, {"using": by, "value": value})["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 532, in _execute
+    return self._parent.execute(command, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webdriver.py", line 569, in execute
+    self.error_handler.check_response(response)
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\errorhandler.py", line 234, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.NoSuchElementException: Message: no such element: Unable to locate element: {"method":"css selector","selector":"div.NjVSW, div.okI98"}
+  (Session info: chrome=159.0.8154.59); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#nosuchelementexception
+Stacktrace:
+Symbols not available. Dumping unresolved backtrace:
+	(No symbol) [0x7ff796d7e485]
+	(No symbol) [0x7ff796c7de40]
+	(No symbol) [0x7ff796b1156d]
+	(No symbol) [0x7ff79736acd1]
+	(No symbol) [0x7ff79736af2c]
+	(No symbol) [0x7ff797360f2c]
+	(No symbol) [0x7ff797360ed9]
+	(No symbol) [0x7ff797360e70]
+	(No symbol) [0x7ff796b45941]
+	(No symbol) [0x7ff796b2a7eb]
+	(No symbol) [0x7ff796b2bb33]
+	(No symbol) [0x7ff797246a3f]
+	(No symbol) [0x7ff7972672f7]
+	(No symbol) [0x7ff79725b288]
+	(No symbol) [0x7ff796ea3a2e]
+	(No symbol) [0x7ff796c8e1a3]
+	(No symbol) [0x7ff796c88bd4]
+	(No symbol) [0x7ff796c88d5e]
+	(No symbol) [0x7ff796c70eec]
+	(No symbol) [0x7ffc2fe27374]
+	(No symbol) [0x7ffc309bcc91]
+
+2026-12-23 09:32:20,062 : WARNING - 메뉴 설명 수집 실패
+Traceback (most recent call last):
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 277, in get_menus
+    info_text = item.find_element(
+                ^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 566, in find_element
+    return self._execute(Command.FIND_CHILD_ELEMENT, {"using": by, "value": value})["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 532, in _execute
+    return self._parent.execute(command, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webdriver.py", line 569, in execute
+    self.error_handler.check_response(response)
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\errorhandler.py", line 234, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.NoSuchElementException: Message: no such element: Unable to locate element: {"method":"css selector","selector":"div.NjVSW, div.okI98"}
+  (Session info: chrome=159.0.8154.59); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#nosuchelementexception
+Stacktrace:
+Symbols not available. Dumping unresolved backtrace:
+	(No symbol) [0x7ff796d7e485]
+	(No symbol) [0x7ff796c7de40]
+	(No symbol) [0x7ff796b1156d]
+	(No symbol) [0x7ff79736acd1]
+	(No symbol) [0x7ff79736af2c]
+	(No symbol) [0x7ff797360f2c]
+	(No symbol) [0x7ff797360ed9]
+	(No symbol) [0x7ff797360e70]
+	(No symbol) [0x7ff796b45941]
+	(No symbol) [0x7ff796b2a7eb]
+	(No symbol) [0x7ff796b2bb33]
+	(No symbol) [0x7ff797246a3f]
+	(No symbol) [0x7ff7972672f7]
+	(No symbol) [0x7ff79725b288]
+	(No symbol) [0x7ff796ea3a2e]
+	(No symbol) [0x7ff796c8e1a3]
+	(No symbol) [0x7ff796c88bd4]
+	(No symbol) [0x7ff796c88d5e]
+	(No symbol) [0x7ff796c70eec]
+	(No symbol) [0x7ffc2fe27374]
+	(No symbol) [0x7ffc309bcc91]
+
+2026-12-23 09:32:20,089 : WARNING - 메뉴 설명 수집 실패
+Traceback (most recent call last):
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 277, in get_menus
+    info_text = item.find_element(
+                ^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 566, in find_element
+    return self._execute(Command.FIND_CHILD_ELEMENT, {"using": by, "value": value})["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 532, in _execute
+    return self._parent.execute(command, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webdriver.py", line 569, in execute
+    self.error_handler.check_response(response)
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\errorhandler.py", line 234, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.NoSuchElementException: Message: no such element: Unable to locate element: {"method":"css selector","selector":"div.NjVSW, div.okI98"}
+  (Session info: chrome=159.0.8154.59); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#nosuchelementexception
+Stacktrace:
+Symbols not available. Dumping unresolved backtrace:
+	(No symbol) [0x7ff796d7e485]
+	(No symbol) [0x7ff796c7de40]
+	(No symbol) [0x7ff796b1156d]
+	(No symbol) [0x7ff79736acd1]
+	(No symbol) [0x7ff79736af2c]
+	(No symbol) [0x7ff797360f2c]
+	(No symbol) [0x7ff797360ed9]
+	(No symbol) [0x7ff797360e70]
+	(No symbol) [0x7ff796b45941]
+	(No symbol) [0x7ff796b2a7eb]
+	(No symbol) [0x7ff796b2bb33]
+	(No symbol) [0x7ff797246a3f]
+	(No symbol) [0x7ff7972672f7]
+	(No symbol) [0x7ff79725b288]
+	(No symbol) [0x7ff796ea3a2e]
+	(No symbol) [0x7ff796c8e1a3]
+	(No symbol) [0x7ff796c88bd4]
+	(No symbol) [0x7ff796c88d5e]
+	(No symbol) [0x7ff796c70eec]
+	(No symbol) [0x7ffc2fe27374]
+	(No symbol) [0x7ffc309bcc91]
+
+2026-12-23 09:32:20,117 : WARNING - 메뉴 설명 수집 실패
+Traceback (most recent call last):
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 277, in get_menus
+    info_text = item.find_element(
+                ^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 566, in find_element
+    return self._execute(Command.FIND_CHILD_ELEMENT, {"using": by, "value": value})["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 532, in _execute
+    return self._parent.execute(command, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webdriver.py", line 569, in execute
+    self.error_handler.check_response(response)
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\errorhandler.py", line 234, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.NoSuchElementException: Message: no such element: Unable to locate element: {"method":"css selector","selector":"div.NjVSW, div.okI98"}
+  (Session info: chrome=159.0.8154.59); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#nosuchelementexception
+Stacktrace:
+Symbols not available. Dumping unresolved backtrace:
+	(No symbol) [0x7ff796d7e485]
+	(No symbol) [0x7ff796c7de40]
+	(No symbol) [0x7ff796b1156d]
+	(No symbol) [0x7ff79736acd1]
+	(No symbol) [0x7ff79736af2c]
+	(No symbol) [0x7ff797360f2c]
+	(No symbol) [0x7ff797360ed9]
+	(No symbol) [0x7ff797360e70]
+	(No symbol) [0x7ff796b45941]
+	(No symbol) [0x7ff796b2a7eb]
+	(No symbol) [0x7ff796b2bb33]
+	(No symbol) [0x7ff797246a3f]
+	(No symbol) [0x7ff7972672f7]
+	(No symbol) [0x7ff79725b288]
+	(No symbol) [0x7ff796ea3a2e]
+	(No symbol) [0x7ff796c8e1a3]
+	(No symbol) [0x7ff796c88bd4]
+	(No symbol) [0x7ff796c88d5e]
+	(No symbol) [0x7ff796c70eec]
+	(No symbol) [0x7ffc2fe27374]
+	(No symbol) [0x7ffc309bcc91]
+
+2026-12-23 09:32:20,144 : WARNING - 메뉴 설명 수집 실패
+Traceback (most recent call last):
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 277, in get_menus
+    info_text = item.find_element(
+                ^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 566, in find_element
+    return self._execute(Command.FIND_CHILD_ELEMENT, {"using": by, "value": value})["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 532, in _execute
+    return self._parent.execute(command, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webdriver.py", line 569, in execute
+    self.error_handler.check_response(response)
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\errorhandler.py", line 234, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.NoSuchElementException: Message: no such element: Unable to locate element: {"method":"css selector","selector":"div.NjVSW, div.okI98"}
+  (Session info: chrome=159.0.8154.59); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#nosuchelementexception
+Stacktrace:
+Symbols not available. Dumping unresolved backtrace:
+	(No symbol) [0x7ff796d7e485]
+	(No symbol) [0x7ff796c7de40]
+	(No symbol) [0x7ff796b1156d]
+	(No symbol) [0x7ff79736acd1]
+	(No symbol) [0x7ff79736af2c]
+	(No symbol) [0x7ff797360f2c]
+	(No symbol) [0x7ff797360ed9]
+	(No symbol) [0x7ff797360e70]
+	(No symbol) [0x7ff796b45941]
+	(No symbol) [0x7ff796b2a7eb]
+	(No symbol) [0x7ff796b2bb33]
+	(No symbol) [0x7ff797246a3f]
+	(No symbol) [0x7ff7972672f7]
+	(No symbol) [0x7ff79725b288]
+	(No symbol) [0x7ff796ea3a2e]
+	(No symbol) [0x7ff796c8e1a3]
+	(No symbol) [0x7ff796c88bd4]
+	(No symbol) [0x7ff796c88d5e]
+	(No symbol) [0x7ff796c70eec]
+	(No symbol) [0x7ffc2fe27374]
+	(No symbol) [0x7ffc309bcc91]
+
+2026-12-23 09:32:20,179 : WARNING - 메뉴 설명 수집 실패
+Traceback (most recent call last):
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 277, in get_menus
+    info_text = item.find_element(
+                ^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 566, in find_element
+    return self._execute(Command.FIND_CHILD_ELEMENT, {"using": by, "value": value})["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 532, in _execute
+    return self._parent.execute(command, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webdriver.py", line 569, in execute
+    self.error_handler.check_response(response)
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\errorhandler.py", line 234, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.NoSuchElementException: Message: no such element: Unable to locate element: {"method":"css selector","selector":"div.NjVSW, div.okI98"}
+  (Session info: chrome=159.0.8154.59); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#nosuchelementexception
+Stacktrace:
+Symbols not available. Dumping unresolved backtrace:
+	(No symbol) [0x7ff796d7e485]
+	(No symbol) [0x7ff796c7de40]
+	(No symbol) [0x7ff796b1156d]
+	(No symbol) [0x7ff79736acd1]
+	(No symbol) [0x7ff79736af2c]
+	(No symbol) [0x7ff797360f2c]
+	(No symbol) [0x7ff797360ed9]
+	(No symbol) [0x7ff797360e70]
+	(No symbol) [0x7ff796b45941]
+	(No symbol) [0x7ff796b2a7eb]
+	(No symbol) [0x7ff796b2bb33]
+	(No symbol) [0x7ff797246a3f]
+	(No symbol) [0x7ff7972672f7]
+	(No symbol) [0x7ff79725b288]
+	(No symbol) [0x7ff796ea3a2e]
+	(No symbol) [0x7ff796c8e1a3]
+	(No symbol) [0x7ff796c88bd4]
+	(No symbol) [0x7ff796c88d5e]
+	(No symbol) [0x7ff796c70eec]
+	(No symbol) [0x7ffc2fe27374]
+	(No symbol) [0x7ffc309bcc91]
+
+2026-12-23 09:32:20,210 : WARNING - 메뉴 설명 수집 실패
+Traceback (most recent call last):
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 277, in get_menus
+    info_text = item.find_element(
+                ^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 566, in find_element
+    return self._execute(Command.FIND_CHILD_ELEMENT, {"using": by, "value": value})["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 532, in _execute
+    return self._parent.execute(command, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webdriver.py", line 569, in execute
+    self.error_handler.check_response(response)
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\errorhandler.py", line 234, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.NoSuchElementException: Message: no such element: Unable to locate element: {"method":"css selector","selector":"div.NjVSW, div.okI98"}
+  (Session info: chrome=159.0.8154.59); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#nosuchelementexception
+Stacktrace:
+Symbols not available. Dumping unresolved backtrace:
+	(No symbol) [0x7ff796d7e485]
+	(No symbol) [0x7ff796c7de40]
+	(No symbol) [0x7ff796b1156d]
+	(No symbol) [0x7ff79736acd1]
+	(No symbol) [0x7ff79736af2c]
+	(No symbol) [0x7ff797360f2c]
+	(No symbol) [0x7ff797360ed9]
+	(No symbol) [0x7ff797360e70]
+	(No symbol) [0x7ff796b45941]
+	(No symbol) [0x7ff796b2a7eb]
+	(No symbol) [0x7ff796b2bb33]
+	(No symbol) [0x7ff797246a3f]
+	(No symbol) [0x7ff7972672f7]
+	(No symbol) [0x7ff79725b288]
+	(No symbol) [0x7ff796ea3a2e]
+	(No symbol) [0x7ff796c8e1a3]
+	(No symbol) [0x7ff796c88bd4]
+	(No symbol) [0x7ff796c88d5e]
+	(No symbol) [0x7ff796c70eec]
+	(No symbol) [0x7ffc2fe27374]
+	(No symbol) [0x7ffc309bcc91]
+
+2026-12-23 09:32:20,240 : WARNING - 메뉴 설명 수집 실패
+Traceback (most recent call last):
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 277, in get_menus
+    info_text = item.find_element(
+                ^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 566, in find_element
+    return self._execute(Command.FIND_CHILD_ELEMENT, {"using": by, "value": value})["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 532, in _execute
+    return self._parent.execute(command, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webdriver.py", line 569, in execute
+    self.error_handler.check_response(response)
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\errorhandler.py", line 234, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.NoSuchElementException: Message: no such element: Unable to locate element: {"method":"css selector","selector":"div.NjVSW, div.okI98"}
+  (Session info: chrome=159.0.8154.59); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#nosuchelementexception
+Stacktrace:
+Symbols not available. Dumping unresolved backtrace:
+	(No symbol) [0x7ff796d7e485]
+	(No symbol) [0x7ff796c7de40]
+	(No symbol) [0x7ff796b1156d]
+	(No symbol) [0x7ff79736acd1]
+	(No symbol) [0x7ff79736af2c]
+	(No symbol) [0x7ff797360f2c]
+	(No symbol) [0x7ff797360ed9]
+	(No symbol) [0x7ff797360e70]
+	(No symbol) [0x7ff796b45941]
+	(No symbol) [0x7ff796b2a7eb]
+	(No symbol) [0x7ff796b2bb33]
+	(No symbol) [0x7ff797246a3f]
+	(No symbol) [0x7ff7972672f7]
+	(No symbol) [0x7ff79725b288]
+	(No symbol) [0x7ff796ea3a2e]
+	(No symbol) [0x7ff796c8e1a3]
+	(No symbol) [0x7ff796c88bd4]
+	(No symbol) [0x7ff796c88d5e]
+	(No symbol) [0x7ff796c70eec]
+	(No symbol) [0x7ffc2fe27374]
+	(No symbol) [0x7ffc309bcc91]
+
+2026-12-23 09:32:20,266 : WARNING - 메뉴 설명 수집 실패
+Traceback (most recent call last):
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 277, in get_menus
+    info_text = item.find_element(
+                ^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 566, in find_element
+    return self._execute(Command.FIND_CHILD_ELEMENT, {"using": by, "value": value})["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 532, in _execute
+    return self._parent.execute(command, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webdriver.py", line 569, in execute
+    self.error_handler.check_response(response)
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\errorhandler.py", line 234, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.NoSuchElementException: Message: no such element: Unable to locate element: {"method":"css selector","selector":"div.NjVSW, div.okI98"}
+  (Session info: chrome=159.0.8154.59); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#nosuchelementexception
+Stacktrace:
+Symbols not available. Dumping unresolved backtrace:
+	(No symbol) [0x7ff796d7e485]
+	(No symbol) [0x7ff796c7de40]
+	(No symbol) [0x7ff796b1156d]
+	(No symbol) [0x7ff79736acd1]
+	(No symbol) [0x7ff79736af2c]
+	(No symbol) [0x7ff797360f2c]
+	(No symbol) [0x7ff797360ed9]
+	(No symbol) [0x7ff797360e70]
+	(No symbol) [0x7ff796b45941]
+	(No symbol) [0x7ff796b2a7eb]
+	(No symbol) [0x7ff796b2bb33]
+	(No symbol) [0x7ff797246a3f]
+	(No symbol) [0x7ff7972672f7]
+	(No symbol) [0x7ff79725b288]
+	(No symbol) [0x7ff796ea3a2e]
+	(No symbol) [0x7ff796c8e1a3]
+	(No symbol) [0x7ff796c88bd4]
+	(No symbol) [0x7ff796c88d5e]
+	(No symbol) [0x7ff796c70eec]
+	(No symbol) [0x7ffc2fe27374]
+	(No symbol) [0x7ffc309bcc91]
+
+2026-12-23 09:32:20,293 : WARNING - 메뉴 설명 수집 실패
+Traceback (most recent call last):
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 277, in get_menus
+    info_text = item.find_element(
+                ^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 566, in find_element
+    return self._execute(Command.FIND_CHILD_ELEMENT, {"using": by, "value": value})["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 532, in _execute
+    return self._parent.execute(command, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webdriver.py", line 569, in execute
+    self.error_handler.check_response(response)
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\errorhandler.py", line 234, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.NoSuchElementException: Message: no such element: Unable to locate element: {"method":"css selector","selector":"div.NjVSW, div.okI98"}
+  (Session info: chrome=159.0.8154.59); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#nosuchelementexception
+Stacktrace:
+Symbols not available. Dumping unresolved backtrace:
+	(No symbol) [0x7ff796d7e485]
+	(No symbol) [0x7ff796c7de40]
+	(No symbol) [0x7ff796b1156d]
+	(No symbol) [0x7ff79736acd1]
+	(No symbol) [0x7ff79736af2c]
+	(No symbol) [0x7ff797360f2c]
+	(No symbol) [0x7ff797360ed9]
+	(No symbol) [0x7ff797360e70]
+	(No symbol) [0x7ff796b45941]
+	(No symbol) [0x7ff796b2a7eb]
+	(No symbol) [0x7ff796b2bb33]
+	(No symbol) [0x7ff797246a3f]
+	(No symbol) [0x7ff7972672f7]
+	(No symbol) [0x7ff79725b288]
+	(No symbol) [0x7ff796ea3a2e]
+	(No symbol) [0x7ff796c8e1a3]
+	(No symbol) [0x7ff796c88bd4]
+	(No symbol) [0x7ff796c88d5e]
+	(No symbol) [0x7ff796c70eec]
+	(No symbol) [0x7ffc2fe27374]
+	(No symbol) [0x7ffc309bcc91]
+
+2026-12-23 09:32:20,320 : WARNING - 메뉴 설명 수집 실패
+Traceback (most recent call last):
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 277, in get_menus
+    info_text = item.find_element(
+                ^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 566, in find_element
+    return self._execute(Command.FIND_CHILD_ELEMENT, {"using": by, "value": value})["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 532, in _execute
+    return self._parent.execute(command, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webdriver.py", line 569, in execute
+    self.error_handler.check_response(response)
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\errorhandler.py", line 234, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.NoSuchElementException: Message: no such element: Unable to locate element: {"method":"css selector","selector":"div.NjVSW, div.okI98"}
+  (Session info: chrome=159.0.8154.59); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#nosuchelementexception
+Stacktrace:
+Symbols not available. Dumping unresolved backtrace:
+	(No symbol) [0x7ff796d7e485]
+	(No symbol) [0x7ff796c7de40]
+	(No symbol) [0x7ff796b1156d]
+	(No symbol) [0x7ff79736acd1]
+	(No symbol) [0x7ff79736af2c]
+	(No symbol) [0x7ff797360f2c]
+	(No symbol) [0x7ff797360ed9]
+	(No symbol) [0x7ff797360e70]
+	(No symbol) [0x7ff796b45941]
+	(No symbol) [0x7ff796b2a7eb]
+	(No symbol) [0x7ff796b2bb33]
+	(No symbol) [0x7ff797246a3f]
+	(No symbol) [0x7ff7972672f7]
+	(No symbol) [0x7ff79725b288]
+	(No symbol) [0x7ff796ea3a2e]
+	(No symbol) [0x7ff796c8e1a3]
+	(No symbol) [0x7ff796c88bd4]
+	(No symbol) [0x7ff796c88d5e]
+	(No symbol) [0x7ff796c70eec]
+	(No symbol) [0x7ffc2fe27374]
+	(No symbol) [0x7ffc309bcc91]
+
+2026-12-23 09:32:20,379 : WARNING - 메뉴 설명 수집 실패
+Traceback (most recent call last):
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 277, in get_menus
+    info_text = item.find_element(
+                ^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 566, in find_element
+    return self._execute(Command.FIND_CHILD_ELEMENT, {"using": by, "value": value})["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 532, in _execute
+    return self._parent.execute(command, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webdriver.py", line 569, in execute
+    self.error_handler.check_response(response)
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\errorhandler.py", line 234, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.NoSuchElementException: Message: no such element: Unable to locate element: {"method":"css selector","selector":"div.NjVSW, div.okI98"}
+  (Session info: chrome=159.0.8154.59); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#nosuchelementexception
+Stacktrace:
+Symbols not available. Dumping unresolved backtrace:
+	(No symbol) [0x7ff796d7e485]
+	(No symbol) [0x7ff796c7de40]
+	(No symbol) [0x7ff796b1156d]
+	(No symbol) [0x7ff79736acd1]
+	(No symbol) [0x7ff79736af2c]
+	(No symbol) [0x7ff797360f2c]
+	(No symbol) [0x7ff797360ed9]
+	(No symbol) [0x7ff797360e70]
+	(No symbol) [0x7ff796b45941]
+	(No symbol) [0x7ff796b2a7eb]
+	(No symbol) [0x7ff796b2bb33]
+	(No symbol) [0x7ff797246a3f]
+	(No symbol) [0x7ff7972672f7]
+	(No symbol) [0x7ff79725b288]
+	(No symbol) [0x7ff796ea3a2e]
+	(No symbol) [0x7ff796c8e1a3]
+	(No symbol) [0x7ff796c88bd4]
+	(No symbol) [0x7ff796c88d5e]
+	(No symbol) [0x7ff796c70eec]
+	(No symbol) [0x7ffc2fe27374]
+	(No symbol) [0x7ffc309bcc91]
+
+2026-12-23 09:32:20,411 : WARNING - 메뉴 설명 수집 실패
+Traceback (most recent call last):
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 277, in get_menus
+    info_text = item.find_element(
+                ^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 566, in find_element
+    return self._execute(Command.FIND_CHILD_ELEMENT, {"using": by, "value": value})["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 532, in _execute
+    return self._parent.execute(command, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webdriver.py", line 569, in execute
+    self.error_handler.check_response(response)
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\errorhandler.py", line 234, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.NoSuchElementException: Message: no such element: Unable to locate element: {"method":"css selector","selector":"div.NjVSW, div.okI98"}
+  (Session info: chrome=159.0.8154.59); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#nosuchelementexception
+Stacktrace:
+Symbols not available. Dumping unresolved backtrace:
+	(No symbol) [0x7ff796d7e485]
+	(No symbol) [0x7ff796c7de40]
+	(No symbol) [0x7ff796b1156d]
+	(No symbol) [0x7ff79736acd1]
+	(No symbol) [0x7ff79736af2c]
+	(No symbol) [0x7ff797360f2c]
+	(No symbol) [0x7ff797360ed9]
+	(No symbol) [0x7ff797360e70]
+	(No symbol) [0x7ff796b45941]
+	(No symbol) [0x7ff796b2a7eb]
+	(No symbol) [0x7ff796b2bb33]
+	(No symbol) [0x7ff797246a3f]
+	(No symbol) [0x7ff7972672f7]
+	(No symbol) [0x7ff79725b288]
+	(No symbol) [0x7ff796ea3a2e]
+	(No symbol) [0x7ff796c8e1a3]
+	(No symbol) [0x7ff796c88bd4]
+	(No symbol) [0x7ff796c88d5e]
+	(No symbol) [0x7ff796c70eec]
+	(No symbol) [0x7ffc2fe27374]
+	(No symbol) [0x7ffc309bcc91]
+
+2026-12-23 09:32:20,438 : WARNING - 메뉴 설명 수집 실패
+Traceback (most recent call last):
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 277, in get_menus
+    info_text = item.find_element(
+                ^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 566, in find_element
+    return self._execute(Command.FIND_CHILD_ELEMENT, {"using": by, "value": value})["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 532, in _execute
+    return self._parent.execute(command, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webdriver.py", line 569, in execute
+    self.error_handler.check_response(response)
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\errorhandler.py", line 234, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.NoSuchElementException: Message: no such element: Unable to locate element: {"method":"css selector","selector":"div.NjVSW, div.okI98"}
+  (Session info: chrome=159.0.8154.59); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#nosuchelementexception
+Stacktrace:
+Symbols not available. Dumping unresolved backtrace:
+	(No symbol) [0x7ff796d7e485]
+	(No symbol) [0x7ff796c7de40]
+	(No symbol) [0x7ff796b1156d]
+	(No symbol) [0x7ff79736acd1]
+	(No symbol) [0x7ff79736af2c]
+	(No symbol) [0x7ff797360f2c]
+	(No symbol) [0x7ff797360ed9]
+	(No symbol) [0x7ff797360e70]
+	(No symbol) [0x7ff796b45941]
+	(No symbol) [0x7ff796b2a7eb]
+	(No symbol) [0x7ff796b2bb33]
+	(No symbol) [0x7ff797246a3f]
+	(No symbol) [0x7ff7972672f7]
+	(No symbol) [0x7ff79725b288]
+	(No symbol) [0x7ff796ea3a2e]
+	(No symbol) [0x7ff796c8e1a3]
+	(No symbol) [0x7ff796c88bd4]
+	(No symbol) [0x7ff796c88d5e]
+	(No symbol) [0x7ff796c70eec]
+	(No symbol) [0x7ffc2fe27374]
+	(No symbol) [0x7ffc309bcc91]
+
+2026-12-23 09:32:20,465 : WARNING - 메뉴 설명 수집 실패
+Traceback (most recent call last):
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 277, in get_menus
+    info_text = item.find_element(
+                ^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 566, in find_element
+    return self._execute(Command.FIND_CHILD_ELEMENT, {"using": by, "value": value})["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 532, in _execute
+    return self._parent.execute(command, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webdriver.py", line 569, in execute
+    self.error_handler.check_response(response)
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\errorhandler.py", line 234, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.NoSuchElementException: Message: no such element: Unable to locate element: {"method":"css selector","selector":"div.NjVSW, div.okI98"}
+  (Session info: chrome=159.0.8154.59); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#nosuchelementexception
+Stacktrace:
+Symbols not available. Dumping unresolved backtrace:
+	(No symbol) [0x7ff796d7e485]
+	(No symbol) [0x7ff796c7de40]
+	(No symbol) [0x7ff796b1156d]
+	(No symbol) [0x7ff79736acd1]
+	(No symbol) [0x7ff79736af2c]
+	(No symbol) [0x7ff797360f2c]
+	(No symbol) [0x7ff797360ed9]
+	(No symbol) [0x7ff797360e70]
+	(No symbol) [0x7ff796b45941]
+	(No symbol) [0x7ff796b2a7eb]
+	(No symbol) [0x7ff796b2bb33]
+	(No symbol) [0x7ff797246a3f]
+	(No symbol) [0x7ff7972672f7]
+	(No symbol) [0x7ff79725b288]
+	(No symbol) [0x7ff796ea3a2e]
+	(No symbol) [0x7ff796c8e1a3]
+	(No symbol) [0x7ff796c88bd4]
+	(No symbol) [0x7ff796c88d5e]
+	(No symbol) [0x7ff796c70eec]
+	(No symbol) [0x7ffc2fe27374]
+	(No symbol) [0x7ffc309bcc91]
+
+2026-12-23 09:32:20,494 : WARNING - 메뉴 설명 수집 실패
+Traceback (most recent call last):
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 277, in get_menus
+    info_text = item.find_element(
+                ^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 566, in find_element
+    return self._execute(Command.FIND_CHILD_ELEMENT, {"using": by, "value": value})["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 532, in _execute
+    return self._parent.execute(command, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webdriver.py", line 569, in execute
+    self.error_handler.check_response(response)
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\errorhandler.py", line 234, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.NoSuchElementException: Message: no such element: Unable to locate element: {"method":"css selector","selector":"div.NjVSW, div.okI98"}
+  (Session info: chrome=159.0.8154.59); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#nosuchelementexception
+Stacktrace:
+Symbols not available. Dumping unresolved backtrace:
+	(No symbol) [0x7ff796d7e485]
+	(No symbol) [0x7ff796c7de40]
+	(No symbol) [0x7ff796b1156d]
+	(No symbol) [0x7ff79736acd1]
+	(No symbol) [0x7ff79736af2c]
+	(No symbol) [0x7ff797360f2c]
+	(No symbol) [0x7ff797360ed9]
+	(No symbol) [0x7ff797360e70]
+	(No symbol) [0x7ff796b45941]
+	(No symbol) [0x7ff796b2a7eb]
+	(No symbol) [0x7ff796b2bb33]
+	(No symbol) [0x7ff797246a3f]
+	(No symbol) [0x7ff7972672f7]
+	(No symbol) [0x7ff79725b288]
+	(No symbol) [0x7ff796ea3a2e]
+	(No symbol) [0x7ff796c8e1a3]
+	(No symbol) [0x7ff796c88bd4]
+	(No symbol) [0x7ff796c88d5e]
+	(No symbol) [0x7ff796c70eec]
+	(No symbol) [0x7ffc2fe27374]
+	(No symbol) [0x7ffc309bcc91]
+
+2026-12-23 09:32:20,522 : WARNING - 메뉴 설명 수집 실패
+Traceback (most recent call last):
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 277, in get_menus
+    info_text = item.find_element(
+                ^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 566, in find_element
+    return self._execute(Command.FIND_CHILD_ELEMENT, {"using": by, "value": value})["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 532, in _execute
+    return self._parent.execute(command, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webdriver.py", line 569, in execute
+    self.error_handler.check_response(response)
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\errorhandler.py", line 234, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.NoSuchElementException: Message: no such element: Unable to locate element: {"method":"css selector","selector":"div.NjVSW, div.okI98"}
+  (Session info: chrome=159.0.8154.59); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#nosuchelementexception
+Stacktrace:
+Symbols not available. Dumping unresolved backtrace:
+	(No symbol) [0x7ff796d7e485]
+	(No symbol) [0x7ff796c7de40]
+	(No symbol) [0x7ff796b1156d]
+	(No symbol) [0x7ff79736acd1]
+	(No symbol) [0x7ff79736af2c]
+	(No symbol) [0x7ff797360f2c]
+	(No symbol) [0x7ff797360ed9]
+	(No symbol) [0x7ff797360e70]
+	(No symbol) [0x7ff796b45941]
+	(No symbol) [0x7ff796b2a7eb]
+	(No symbol) [0x7ff796b2bb33]
+	(No symbol) [0x7ff797246a3f]
+	(No symbol) [0x7ff7972672f7]
+	(No symbol) [0x7ff79725b288]
+	(No symbol) [0x7ff796ea3a2e]
+	(No symbol) [0x7ff796c8e1a3]
+	(No symbol) [0x7ff796c88bd4]
+	(No symbol) [0x7ff796c88d5e]
+	(No symbol) [0x7ff796c70eec]
+	(No symbol) [0x7ffc2fe27374]
+	(No symbol) [0x7ffc309bcc91]
+
+2026-12-23 09:32:20,551 : WARNING - 메뉴 설명 수집 실패
+Traceback (most recent call last):
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 277, in get_menus
+    info_text = item.find_element(
+                ^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 566, in find_element
+    return self._execute(Command.FIND_CHILD_ELEMENT, {"using": by, "value": value})["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 532, in _execute
+    return self._parent.execute(command, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webdriver.py", line 569, in execute
+    self.error_handler.check_response(response)
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\errorhandler.py", line 234, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.NoSuchElementException: Message: no such element: Unable to locate element: {"method":"css selector","selector":"div.NjVSW, div.okI98"}
+  (Session info: chrome=159.0.8154.59); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#nosuchelementexception
+Stacktrace:
+Symbols not available. Dumping unresolved backtrace:
+	(No symbol) [0x7ff796d7e485]
+	(No symbol) [0x7ff796c7de40]
+	(No symbol) [0x7ff796b1156d]
+	(No symbol) [0x7ff79736acd1]
+	(No symbol) [0x7ff79736af2c]
+	(No symbol) [0x7ff797360f2c]
+	(No symbol) [0x7ff797360ed9]
+	(No symbol) [0x7ff797360e70]
+	(No symbol) [0x7ff796b45941]
+	(No symbol) [0x7ff796b2a7eb]
+	(No symbol) [0x7ff796b2bb33]
+	(No symbol) [0x7ff797246a3f]
+	(No symbol) [0x7ff7972672f7]
+	(No symbol) [0x7ff79725b288]
+	(No symbol) [0x7ff796ea3a2e]
+	(No symbol) [0x7ff796c8e1a3]
+	(No symbol) [0x7ff796c88bd4]
+	(No symbol) [0x7ff796c88d5e]
+	(No symbol) [0x7ff796c70eec]
+	(No symbol) [0x7ffc2fe27374]
+	(No symbol) [0x7ffc309bcc91]
+
+2026-12-23 09:32:20,686 : INFO - 메뉴 49개 수집 완료: 2028751151
+2026-12-23 09:32:23,277 : INFO - 파일 저장 완료: d:\KJH\DEV\Python\ProjectA\programV01\scraper\store_info_temp.json
+2026-12-23 09:32:23,321 : INFO - 리뷰 수집 기준일: 2026-09-23 (오늘 기준 3개월)
+2026-12-23 09:32:27,403 : INFO - 파일 저장 완료: d:\KJH\DEV\Python\ProjectA\programV01\scraper\reviews\2028751151_reviews.json
+2026-12-23 09:32:33,007 : INFO - 파일 저장 완료: d:\KJH\DEV\Python\ProjectA\programV01\scraper\reviews\2028751151_reviews.json
+2026-12-23 09:32:39,102 : INFO - 파일 저장 완료: d:\KJH\DEV\Python\ProjectA\programV01\scraper\reviews\2028751151_reviews.json
+2026-12-23 09:32:43,067 : INFO - 파일 저장 완료: d:\KJH\DEV\Python\ProjectA\programV01\scraper\reviews\2028751151_reviews.json
+2026-12-23 09:32:49,896 : INFO - 파일 저장 완료: d:\KJH\DEV\Python\ProjectA\programV01\scraper\reviews\2028751151_reviews.json
+2026-12-23 09:32:56,059 : INFO - 파일 저장 완료: d:\KJH\DEV\Python\ProjectA\programV01\scraper\reviews\2028751151_reviews.json
+2026-12-23 09:33:00,605 : INFO - 파일 저장 완료: d:\KJH\DEV\Python\ProjectA\programV01\scraper\reviews\2028751151_reviews.json
+2026-12-23 09:33:06,466 : INFO - 파일 저장 완료: d:\KJH\DEV\Python\ProjectA\programV01\scraper\reviews\2028751151_reviews.json
+2026-12-23 09:33:12,119 : INFO - 파일 저장 완료: d:\KJH\DEV\Python\ProjectA\programV01\scraper\reviews\2028751151_reviews.json
+2026-12-23 09:33:18,513 : INFO - 파일 저장 완료: d:\KJH\DEV\Python\ProjectA\programV01\scraper\reviews\2028751151_reviews.json
+2026-12-23 09:33:23,465 : INFO - 파일 저장 완료: d:\KJH\DEV\Python\ProjectA\programV01\scraper\reviews\2028751151_reviews.json
+2026-12-23 09:33:29,420 : INFO - 파일 저장 완료: d:\KJH\DEV\Python\ProjectA\programV01\scraper\reviews\2028751151_reviews.json
+2026-12-23 09:33:34,281 : INFO - 파일 저장 완료: d:\KJH\DEV\Python\ProjectA\programV01\scraper\reviews\2028751151_reviews.json
+2026-12-23 09:33:41,216 : INFO - 파일 저장 완료: d:\KJH\DEV\Python\ProjectA\programV01\scraper\reviews\2028751151_reviews.json
+2026-12-23 09:33:45,203 : INFO - 리뷰 수집 기준일(2026-09-23)보다 오래된 리뷰를 만나 수집을 종료합니다: 2028751151
+2026-12-23 09:33:45,213 : INFO - 파일 저장 완료: d:\KJH\DEV\Python\ProjectA\programV01\scraper\reviews\2028751151_reviews.json
+2026-12-23 09:33:45,214 : INFO - 리뷰 145개 수집 완료: 2028751151
+2026-12-23 09:33:46,200 : INFO - 업체 및 수집 데이터를 DB에 저장했습니다: 바다농장 (2028751151)
+2026-12-23 09:33:46,211 : INFO - 파일 저장 완료: d:\KJH\DEV\Python\ProjectA\programV01\scraper\store_info.json
+2026-12-23 09:33:46,211 : INFO - 업체 수집 및 저장 완료: 2028751151
+2026-12-23 09:34:32,630 : INFO - 크롬 브라우저가 시작되었습니다.
+2026-12-23 09:34:38,816 : INFO - 추가 반응 항목이 없거나 더보기 버튼을 찾지 못했습니다.
+2026-12-23 09:34:44,154 : WARNING - name 정보 수집 실패: 1990743046
+Traceback (most recent call last):
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 230, in get_homes
+    home[key] = _element_text(driver, "home", key)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 208, in _element_text
+    element = WebDriverWait(driver, timeout).until(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\support\wait.py", line 121, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+Symbols not available. Dumping unresolved backtrace:
+	(No symbol) [0x7ff796d7e485]
+	(No symbol) [0x7ff796c7de40]
+	(No symbol) [0x7ff796b1156d]
+	(No symbol) [0x7ff79736acd1]
+	(No symbol) [0x7ff79736af2c]
+	(No symbol) [0x7ff797397017]
+	(No symbol) [0x7ff796b45941]
+	(No symbol) [0x7ff796b2a7eb]
+	(No symbol) [0x7ff796b2bb33]
+	(No symbol) [0x7ff797246a3f]
+	(No symbol) [0x7ff7972672f7]
+	(No symbol) [0x7ff79725b288]
+	(No symbol) [0x7ff796ea3a2e]
+	(No symbol) [0x7ff796c8e1a3]
+	(No symbol) [0x7ff796c88bd4]
+	(No symbol) [0x7ff796c88d5e]
+	(No symbol) [0x7ff796c70eec]
+	(No symbol) [0x7ffc2fe27374]
+	(No symbol) [0x7ffc309bcc91]
+
+2026-12-23 09:34:47,201 : WARNING - category 정보 수집 실패: 1990743046
+Traceback (most recent call last):
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 230, in get_homes
+    home[key] = _element_text(driver, "home", key)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 208, in _element_text
+    element = WebDriverWait(driver, timeout).until(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\support\wait.py", line 121, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+Symbols not available. Dumping unresolved backtrace:
+	(No symbol) [0x7ff796d7e485]
+	(No symbol) [0x7ff796c7de40]
+	(No symbol) [0x7ff796b1156d]
+	(No symbol) [0x7ff79736acd1]
+	(No symbol) [0x7ff79736af2c]
+	(No symbol) [0x7ff797397017]
+	(No symbol) [0x7ff796b45941]
+	(No symbol) [0x7ff796b2a7eb]
+	(No symbol) [0x7ff796b2bb33]
+	(No symbol) [0x7ff797246a3f]
+	(No symbol) [0x7ff7972672f7]
+	(No symbol) [0x7ff79725b288]
+	(No symbol) [0x7ff796ea3a2e]
+	(No symbol) [0x7ff796c8e1a3]
+	(No symbol) [0x7ff796c88bd4]
+	(No symbol) [0x7ff796c88d5e]
+	(No symbol) [0x7ff796c70eec]
+	(No symbol) [0x7ffc2fe27374]
+	(No symbol) [0x7ffc309bcc91]
+
+2026-12-23 09:34:50,251 : WARNING - address 정보 수집 실패: 1990743046
+Traceback (most recent call last):
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 230, in get_homes
+    home[key] = _element_text(driver, "home", key)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 208, in _element_text
+    element = WebDriverWait(driver, timeout).until(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\support\wait.py", line 121, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+Symbols not available. Dumping unresolved backtrace:
+	(No symbol) [0x7ff796d7e485]
+	(No symbol) [0x7ff796c7de40]
+	(No symbol) [0x7ff796b1156d]
+	(No symbol) [0x7ff79736acd1]
+	(No symbol) [0x7ff79736af2c]
+	(No symbol) [0x7ff797397017]
+	(No symbol) [0x7ff796b45941]
+	(No symbol) [0x7ff796b2a7eb]
+	(No symbol) [0x7ff796b2bb33]
+	(No symbol) [0x7ff797246a3f]
+	(No symbol) [0x7ff7972672f7]
+	(No symbol) [0x7ff79725b288]
+	(No symbol) [0x7ff796ea3a2e]
+	(No symbol) [0x7ff796c8e1a3]
+	(No symbol) [0x7ff796c88bd4]
+	(No symbol) [0x7ff796c88d5e]
+	(No symbol) [0x7ff796c70eec]
+	(No symbol) [0x7ffc2fe27374]
+	(No symbol) [0x7ffc309bcc91]
+
+2026-12-23 09:34:53,302 : WARNING - phone 정보 수집 실패: 1990743046
+Traceback (most recent call last):
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 230, in get_homes
+    home[key] = _element_text(driver, "home", key)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 208, in _element_text
+    element = WebDriverWait(driver, timeout).until(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\support\wait.py", line 121, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+Symbols not available. Dumping unresolved backtrace:
+	(No symbol) [0x7ff796d7e485]
+	(No symbol) [0x7ff796c7de40]
+	(No symbol) [0x7ff796b1156d]
+	(No symbol) [0x7ff79736acd1]
+	(No symbol) [0x7ff79736af2c]
+	(No symbol) [0x7ff797397017]
+	(No symbol) [0x7ff796b45941]
+	(No symbol) [0x7ff796b2a7eb]
+	(No symbol) [0x7ff796b2bb33]
+	(No symbol) [0x7ff797246a3f]
+	(No symbol) [0x7ff7972672f7]
+	(No symbol) [0x7ff79725b288]
+	(No symbol) [0x7ff796ea3a2e]
+	(No symbol) [0x7ff796c8e1a3]
+	(No symbol) [0x7ff796c88bd4]
+	(No symbol) [0x7ff796c88d5e]
+	(No symbol) [0x7ff796c70eec]
+	(No symbol) [0x7ffc2fe27374]
+	(No symbol) [0x7ffc309bcc91]
+
+2026-12-23 09:34:53,309 : WARNING - 영업 시간 수집 실패: 1990743046
+Traceback (most recent call last):
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 236, in get_homes
+    driver.find_element(By.CSS_SELECTOR, toggle_selector).click()
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webdriver.py", line 1011, in find_element
+    return self.execute(Command.FIND_ELEMENT, {"using": by, "value": value})["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webdriver.py", line 569, in execute
+    self.error_handler.check_response(response)
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\errorhandler.py", line 234, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.NoSuchElementException: Message: no such element: Unable to locate element: {"method":"css selector","selector":"div.RMgN0"}
+  (Session info: chrome=159.0.8154.59); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#nosuchelementexception
+Stacktrace:
+Symbols not available. Dumping unresolved backtrace:
+	(No symbol) [0x7ff796d7e485]
+	(No symbol) [0x7ff796c7de40]
+	(No symbol) [0x7ff796b1156d]
+	(No symbol) [0x7ff79736acd1]
+	(No symbol) [0x7ff79736af2c]
+	(No symbol) [0x7ff797397017]
+	(No symbol) [0x7ff796b45941]
+	(No symbol) [0x7ff796b2a7eb]
+	(No symbol) [0x7ff796b2bb33]
+	(No symbol) [0x7ff797246a3f]
+	(No symbol) [0x7ff7972672f7]
+	(No symbol) [0x7ff79725b288]
+	(No symbol) [0x7ff796ea3a2e]
+	(No symbol) [0x7ff796c8e1a3]
+	(No symbol) [0x7ff796c88bd4]
+	(No symbol) [0x7ff796c88d5e]
+	(No symbol) [0x7ff796c70eec]
+	(No symbol) [0x7ffc2fe27374]
+	(No symbol) [0x7ffc309bcc91]
+
+2026-12-23 09:34:53,310 : INFO - 업체 홈 정보 수집 완료: 1990743046
+2026-12-23 09:34:56,827 : WARNING - 메뉴 설명 수집 실패
+Traceback (most recent call last):
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 277, in get_menus
+    info_text = item.find_element(
+                ^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 566, in find_element
+    return self._execute(Command.FIND_CHILD_ELEMENT, {"using": by, "value": value})["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 532, in _execute
+    return self._parent.execute(command, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webdriver.py", line 569, in execute
+    self.error_handler.check_response(response)
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\errorhandler.py", line 234, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.NoSuchElementException: Message: no such element: Unable to locate element: {"method":"css selector","selector":"div.NjVSW, div.okI98"}
+  (Session info: chrome=159.0.8154.59); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#nosuchelementexception
+Stacktrace:
+Symbols not available. Dumping unresolved backtrace:
+	(No symbol) [0x7ff796d7e485]
+	(No symbol) [0x7ff796c7de40]
+	(No symbol) [0x7ff796b1156d]
+	(No symbol) [0x7ff79736acd1]
+	(No symbol) [0x7ff79736af2c]
+	(No symbol) [0x7ff797360f2c]
+	(No symbol) [0x7ff797360ed9]
+	(No symbol) [0x7ff797360e70]
+	(No symbol) [0x7ff796b45941]
+	(No symbol) [0x7ff796b2a7eb]
+	(No symbol) [0x7ff796b2bb33]
+	(No symbol) [0x7ff797246a3f]
+	(No symbol) [0x7ff7972672f7]
+	(No symbol) [0x7ff79725b288]
+	(No symbol) [0x7ff796ea3a2e]
+	(No symbol) [0x7ff796c8e1a3]
+	(No symbol) [0x7ff796c88bd4]
+	(No symbol) [0x7ff796c88d5e]
+	(No symbol) [0x7ff796c70eec]
+	(No symbol) [0x7ffc2fe27374]
+	(No symbol) [0x7ffc309bcc91]
+
+2026-12-23 09:34:56,990 : WARNING - 메뉴 설명 수집 실패
+Traceback (most recent call last):
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 277, in get_menus
+    info_text = item.find_element(
+                ^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 566, in find_element
+    return self._execute(Command.FIND_CHILD_ELEMENT, {"using": by, "value": value})["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 532, in _execute
+    return self._parent.execute(command, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webdriver.py", line 569, in execute
+    self.error_handler.check_response(response)
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\errorhandler.py", line 234, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.NoSuchElementException: Message: no such element: Unable to locate element: {"method":"css selector","selector":"div.NjVSW, div.okI98"}
+  (Session info: chrome=159.0.8154.59); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#nosuchelementexception
+Stacktrace:
+Symbols not available. Dumping unresolved backtrace:
+	(No symbol) [0x7ff796d7e485]
+	(No symbol) [0x7ff796c7de40]
+	(No symbol) [0x7ff796b1156d]
+	(No symbol) [0x7ff79736acd1]
+	(No symbol) [0x7ff79736af2c]
+	(No symbol) [0x7ff797360f2c]
+	(No symbol) [0x7ff797360ed9]
+	(No symbol) [0x7ff797360e70]
+	(No symbol) [0x7ff796b45941]
+	(No symbol) [0x7ff796b2a7eb]
+	(No symbol) [0x7ff796b2bb33]
+	(No symbol) [0x7ff797246a3f]
+	(No symbol) [0x7ff7972672f7]
+	(No symbol) [0x7ff79725b288]
+	(No symbol) [0x7ff796ea3a2e]
+	(No symbol) [0x7ff796c8e1a3]
+	(No symbol) [0x7ff796c88bd4]
+	(No symbol) [0x7ff796c88d5e]
+	(No symbol) [0x7ff796c70eec]
+	(No symbol) [0x7ffc2fe27374]
+	(No symbol) [0x7ffc309bcc91]
+
+2026-12-23 09:34:57,242 : WARNING - 메뉴 설명 수집 실패
+Traceback (most recent call last):
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 277, in get_menus
+    info_text = item.find_element(
+                ^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 566, in find_element
+    return self._execute(Command.FIND_CHILD_ELEMENT, {"using": by, "value": value})["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 532, in _execute
+    return self._parent.execute(command, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webdriver.py", line 569, in execute
+    self.error_handler.check_response(response)
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\errorhandler.py", line 234, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.NoSuchElementException: Message: no such element: Unable to locate element: {"method":"css selector","selector":"div.NjVSW, div.okI98"}
+  (Session info: chrome=159.0.8154.59); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#nosuchelementexception
+Stacktrace:
+Symbols not available. Dumping unresolved backtrace:
+	(No symbol) [0x7ff796d7e485]
+	(No symbol) [0x7ff796c7de40]
+	(No symbol) [0x7ff796b1156d]
+	(No symbol) [0x7ff79736acd1]
+	(No symbol) [0x7ff79736af2c]
+	(No symbol) [0x7ff797360f2c]
+	(No symbol) [0x7ff797360ed9]
+	(No symbol) [0x7ff797360e70]
+	(No symbol) [0x7ff796b45941]
+	(No symbol) [0x7ff796b2a7eb]
+	(No symbol) [0x7ff796b2bb33]
+	(No symbol) [0x7ff797246a3f]
+	(No symbol) [0x7ff7972672f7]
+	(No symbol) [0x7ff79725b288]
+	(No symbol) [0x7ff796ea3a2e]
+	(No symbol) [0x7ff796c8e1a3]
+	(No symbol) [0x7ff796c88bd4]
+	(No symbol) [0x7ff796c88d5e]
+	(No symbol) [0x7ff796c70eec]
+	(No symbol) [0x7ffc2fe27374]
+	(No symbol) [0x7ffc309bcc91]
+
+2026-12-23 09:34:57,266 : WARNING - 메뉴 설명 수집 실패
+Traceback (most recent call last):
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 277, in get_menus
+    info_text = item.find_element(
+                ^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 566, in find_element
+    return self._execute(Command.FIND_CHILD_ELEMENT, {"using": by, "value": value})["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 532, in _execute
+    return self._parent.execute(command, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webdriver.py", line 569, in execute
+    self.error_handler.check_response(response)
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\errorhandler.py", line 234, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.NoSuchElementException: Message: no such element: Unable to locate element: {"method":"css selector","selector":"div.NjVSW, div.okI98"}
+  (Session info: chrome=159.0.8154.59); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#nosuchelementexception
+Stacktrace:
+Symbols not available. Dumping unresolved backtrace:
+	(No symbol) [0x7ff796d7e485]
+	(No symbol) [0x7ff796c7de40]
+	(No symbol) [0x7ff796b1156d]
+	(No symbol) [0x7ff79736acd1]
+	(No symbol) [0x7ff79736af2c]
+	(No symbol) [0x7ff797360f2c]
+	(No symbol) [0x7ff797360ed9]
+	(No symbol) [0x7ff797360e70]
+	(No symbol) [0x7ff796b45941]
+	(No symbol) [0x7ff796b2a7eb]
+	(No symbol) [0x7ff796b2bb33]
+	(No symbol) [0x7ff797246a3f]
+	(No symbol) [0x7ff7972672f7]
+	(No symbol) [0x7ff79725b288]
+	(No symbol) [0x7ff796ea3a2e]
+	(No symbol) [0x7ff796c8e1a3]
+	(No symbol) [0x7ff796c88bd4]
+	(No symbol) [0x7ff796c88d5e]
+	(No symbol) [0x7ff796c70eec]
+	(No symbol) [0x7ffc2fe27374]
+	(No symbol) [0x7ffc309bcc91]
+
+2026-12-23 09:34:57,292 : WARNING - 메뉴 설명 수집 실패
+Traceback (most recent call last):
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 277, in get_menus
+    info_text = item.find_element(
+                ^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 566, in find_element
+    return self._execute(Command.FIND_CHILD_ELEMENT, {"using": by, "value": value})["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 532, in _execute
+    return self._parent.execute(command, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webdriver.py", line 569, in execute
+    self.error_handler.check_response(response)
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\errorhandler.py", line 234, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.NoSuchElementException: Message: no such element: Unable to locate element: {"method":"css selector","selector":"div.NjVSW, div.okI98"}
+  (Session info: chrome=159.0.8154.59); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#nosuchelementexception
+Stacktrace:
+Symbols not available. Dumping unresolved backtrace:
+	(No symbol) [0x7ff796d7e485]
+	(No symbol) [0x7ff796c7de40]
+	(No symbol) [0x7ff796b1156d]
+	(No symbol) [0x7ff79736acd1]
+	(No symbol) [0x7ff79736af2c]
+	(No symbol) [0x7ff797360f2c]
+	(No symbol) [0x7ff797360ed9]
+	(No symbol) [0x7ff797360e70]
+	(No symbol) [0x7ff796b45941]
+	(No symbol) [0x7ff796b2a7eb]
+	(No symbol) [0x7ff796b2bb33]
+	(No symbol) [0x7ff797246a3f]
+	(No symbol) [0x7ff7972672f7]
+	(No symbol) [0x7ff79725b288]
+	(No symbol) [0x7ff796ea3a2e]
+	(No symbol) [0x7ff796c8e1a3]
+	(No symbol) [0x7ff796c88bd4]
+	(No symbol) [0x7ff796c88d5e]
+	(No symbol) [0x7ff796c70eec]
+	(No symbol) [0x7ffc2fe27374]
+	(No symbol) [0x7ffc309bcc91]
+
+2026-12-23 09:34:57,318 : WARNING - 메뉴 설명 수집 실패
+Traceback (most recent call last):
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 277, in get_menus
+    info_text = item.find_element(
+                ^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 566, in find_element
+    return self._execute(Command.FIND_CHILD_ELEMENT, {"using": by, "value": value})["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 532, in _execute
+    return self._parent.execute(command, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webdriver.py", line 569, in execute
+    self.error_handler.check_response(response)
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\errorhandler.py", line 234, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.NoSuchElementException: Message: no such element: Unable to locate element: {"method":"css selector","selector":"div.NjVSW, div.okI98"}
+  (Session info: chrome=159.0.8154.59); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#nosuchelementexception
+Stacktrace:
+Symbols not available. Dumping unresolved backtrace:
+	(No symbol) [0x7ff796d7e485]
+	(No symbol) [0x7ff796c7de40]
+	(No symbol) [0x7ff796b1156d]
+	(No symbol) [0x7ff79736acd1]
+	(No symbol) [0x7ff79736af2c]
+	(No symbol) [0x7ff797360f2c]
+	(No symbol) [0x7ff797360ed9]
+	(No symbol) [0x7ff797360e70]
+	(No symbol) [0x7ff796b45941]
+	(No symbol) [0x7ff796b2a7eb]
+	(No symbol) [0x7ff796b2bb33]
+	(No symbol) [0x7ff797246a3f]
+	(No symbol) [0x7ff7972672f7]
+	(No symbol) [0x7ff79725b288]
+	(No symbol) [0x7ff796ea3a2e]
+	(No symbol) [0x7ff796c8e1a3]
+	(No symbol) [0x7ff796c88bd4]
+	(No symbol) [0x7ff796c88d5e]
+	(No symbol) [0x7ff796c70eec]
+	(No symbol) [0x7ffc2fe27374]
+	(No symbol) [0x7ffc309bcc91]
+
+2026-12-23 09:34:57,343 : WARNING - 메뉴 설명 수집 실패
+Traceback (most recent call last):
+  File "d:\KJH\DEV\Python\ProjectA\programV01\data\scraper.py", line 277, in get_menus
+    info_text = item.find_element(
+                ^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 566, in find_element
+    return self._execute(Command.FIND_CHILD_ELEMENT, {"using": by, "value": value})["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webelement.py", line 532, in _execute
+    return self._parent.execute(command, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\webdriver.py", line 569, in execute
+    self.error_handler.check_response(response)
+  File "d:\KJH\DEV\Python\ProjectA\programV01\.venv\Lib\site-packages\selenium\webdriver\remote\errorhandler.py", line 234, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.NoSuchElementException: Message: no such element: Unable to locate element: {"method":"css selector","selector":"div.NjVSW, div.okI98"}
+  (Session info: chrome=159.0.8154.59); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#nosuchelementexception
+Stacktrace:
+Symbols not available. Dumping unresolved backtrace:
+	(No symbol) [0x7ff796d7e485]
+	(No symbol) [0x7ff796c7de40]
+	(No symbol) [0x7ff796b1156d]
+	(No symbol) [0x7ff79736acd1]
+	(No symbol) [0x7ff79736af2c]
+	(No symbol) [0x7ff797360f2c]
+	(No symbol) [0x7ff797360ed9]
+	(No symbol) [0x7ff797360e70]
+	(No symbol) [0x7ff796b45941]
+	(No symbol) [0x7ff796b2a7eb]
+	(No symbol) [0x7ff796b2bb33]
+	(No symbol) [0x7ff797246a3f]
+	(No symbol) [0x7ff7972672f7]
+	(No symbol) [0x7ff79725b288]
+	(No symbol) [0x7ff796ea3a2e]
+	(No symbol) [0x7ff796c8e1a3]
+	(No symbol) [0x7ff796c88bd4]
+	(No symbol) [0x7ff796c88d5e]
+	(No symbol) [0x7ff796c70eec]
+	(No symbol) [0x7ffc2fe27374]
+	(No symbol) [0x7ffc309bcc91]
+
+2026-12-23 09:34:57,354 : INFO - 메뉴 18개 수집 완료: 1990743046
+2026-12-23 09:35:00,093 : INFO - 파일 저장 완료: d:\KJH\DEV\Python\ProjectA\programV01\scraper\store_info_temp.json
+2026-12-23 09:35:00,130 : INFO - 리뷰 수집 기준일: 2026-09-23 (오늘 기준 3개월)
+2026-12-23 09:35:04,357 : INFO - 파일 저장 완료: d:\KJH\DEV\Python\ProjectA\programV01\scraper\reviews\1990743046_reviews.json
+2026-12-23 09:35:10,744 : INFO - 파일 저장 완료: d:\KJH\DEV\Python\ProjectA\programV01\scraper\reviews\1990743046_reviews.json
+2026-12-23 09:35:14,888 : INFO - 파일 저장 완료: d:\KJH\DEV\Python\ProjectA\programV01\scraper\reviews\1990743046_reviews.json
+2026-12-23 09:35:20,240 : INFO - 파일 저장 완료: d:\KJH\DEV\Python\ProjectA\programV01\scraper\reviews\1990743046_reviews.json
+2026-12-23 09:35:25,812 : INFO - 파일 저장 완료: d:\KJH\DEV\Python\ProjectA\programV01\scraper\reviews\1990743046_reviews.json
+2026-12-23 09:35:30,764 : INFO - 파일 저장 완료: d:\KJH\DEV\Python\ProjectA\programV01\scraper\reviews\1990743046_reviews.json
+2026-12-23 09:35:35,399 : INFO - 파일 저장 완료: d:\KJH\DEV\Python\ProjectA\programV01\scraper\reviews\1990743046_reviews.json
+2026-12-23 09:35:41,403 : INFO - 파일 저장 완료: d:\KJH\DEV\Python\ProjectA\programV01\scraper\reviews\1990743046_reviews.json
+2026-12-23 09:35:46,017 : INFO - 파일 저장 완료: d:\KJH\DEV\Python\ProjectA\programV01\scraper\reviews\1990743046_reviews.json
+2026-12-23 09:35:51,578 : INFO - 파일 저장 완료: d:\KJH\DEV\Python\ProjectA\programV01\scraper\reviews\1990743046_reviews.json
+2026-12-23 09:35:58,255 : INFO - 파일 저장 완료: d:\KJH\DEV\Python\ProjectA\programV01\scraper\reviews\1990743046_reviews.json
+2026-12-23 09:36:02,371 : INFO - 파일 저장 완료: d:\KJH\DEV\Python\ProjectA\programV01\scraper\reviews\1990743046_reviews.json
+2026-12-23 09:36:05,881 : INFO - 리뷰 수집 기준일(2026-09-23)보다 오래된 리뷰를 만나 수집을 종료합니다: 1990743046
+2026-12-23 09:36:05,889 : INFO - 파일 저장 완료: d:\KJH\DEV\Python\ProjectA\programV01\scraper\reviews\1990743046_reviews.json
+2026-12-23 09:36:05,889 : INFO - 리뷰 123개 수집 완료: 1990743046
+2026-12-23 09:36:06,514 : INFO - 업체 및 수집 데이터를 DB에 저장했습니다: NoneData (1990743046)
+2026-12-23 09:36:06,529 : INFO - 파일 저장 완료: d:\KJH\DEV\Python\ProjectA\programV01\scraper\store_info.json
+2026-12-23 09:36:06,529 : INFO - 업체 수집 및 저장 완료: 1990743046
+2026-12-23 09:36:18,631 : INFO - 사용자 응답이 없어 남은 업장 수집을 종료합니다.
+2026-12-23 10:04:15,551 : INFO - 사용자가 프로그램을 종료했습니다.
+2026-12-23 10:04:24,498 : INFO - 실행 경로: d:\KJH\DEV\Python\ProjectA\programV01
+2026-12-23 10:04:26,766 : INFO - package: mysql.connector.plugins
+2026-12-23 10:04:26,766 : INFO - plugin_name: caching_sha2_password
+2026-12-23 10:04:26,767 : INFO - AUTHENTICATION_PLUGIN_CLASS: MySQLCachingSHA2PasswordAuthPlugin
+2026-12-23 10:08:55,956 : INFO - 사용자가 프로그램을 종료했습니다.
+2026-12-23 10:11:47,083 : INFO - 실행 경로: d:\KJH\DEV\Python\ProjectA\programV01
+2026-12-23 10:11:57,109 : INFO - 사용자가 프로그램을 종료했습니다.
