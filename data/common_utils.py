@@ -127,24 +127,3 @@ def save_keyword_to_json(keyword_dict: list[dict[str, Any]]) -> None:
         return
 
     save_json(keyword_dict, DATA_DIR, STORE_INFO_PATH.name)
-
-
-def filter_new_keywords(keywords: list[str]) -> list[str]:
-    """이미 업체 정보 파일에 저장된 ID를 제외한 신규 업체 ID만 반환합니다."""
-    existing_data = _load_json_list(STORE_INFO_PATH)
-    collected_ids = {
-        str(item["home"]["place_id"])
-        for item in existing_data
-        if isinstance(item, dict)
-        and isinstance(item.get("home"), dict)
-        and item["home"].get("place_id")
-    }
-
-    new_keywords = [str(keyword) for keyword in keywords if str(keyword) not in collected_ids]
-    logging.info(
-        "전체 %s개 중 기수집 %s개 제외 -> %s개 수집 예정",
-        len(keywords),
-        len(keywords) - len(new_keywords),
-        len(new_keywords),
-    )
-    return new_keywords

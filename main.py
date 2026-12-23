@@ -3,7 +3,7 @@
 import logging
 
 from data import common_utils, scraper
-from data.database_writer import register_place_ids
+from data.database_writer import get_all_place_ids, register_place_ids
 from data.summary_statistics import show_summary_statistics
 
 
@@ -12,8 +12,8 @@ def collect_place_ids() -> None:
     driver = scraper.create_driver()
     try:
         place_ids = scraper.get_id(driver, keyword)
-        scraper.save_id_to_json(place_ids, keyword)
         register_place_ids(place_ids)
+        scraper.save_id_to_json(get_all_place_ids(), keyword)
         logging.info("업체 ID 수집 및 저장 완료: %s", keyword)
     finally:
         driver.quit()

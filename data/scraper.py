@@ -17,12 +17,28 @@ from selenium.webdriver.support.ui import WebDriverWait
 
 if __package__:
     from . import common_utils
-    from .database_writer import save_restaurant_to_db
+    from .database_writer import (
+        claim_place_id,
+        get_pending_place_ids,
+        legacy_json_migration_complete,
+        mark_legacy_json_migration_complete,
+        register_place_ids,
+        save_restaurant_to_db,
+        set_collection_status,
+    )
     from .review_database import get_existing_review_keys, review_key
     from .selector_manager import SelectorManager
 else:
     import common_utils
-    from database_writer import save_restaurant_to_db
+    from database_writer import (
+        claim_place_id,
+        get_pending_place_ids,
+        legacy_json_migration_complete,
+        mark_legacy_json_migration_complete,
+        register_place_ids,
+        save_restaurant_to_db,
+        set_collection_status,
+    )
     from review_database import get_existing_review_keys, review_key
     from selector_manager import SelectorManager
 
@@ -173,27 +189,53 @@ def get_id(driver: webdriver.Chrome, keyword: str) -> list[str]:
 
 
 def save_id_to_json(id_list: list[str], keyword: str | None = None) -> None:
-    """기존 업체 ID와 중복되지 않는 새 ID를 JSON 파일에 추가 저장합니다."""
+    """DB에서 전달받은 전체 업체 ID를 JSON 백업으로 덮어씁니다."""
     del keyword  # 기존 호출 형식과의 호환을 위해 인자를 유지합니다.
-    existing_ids = common_utils.get_place_id()
-    seen = set(existing_ids)
-    new_ids = []
+    unique_ids = []
+    seen: set[str] = set()
     for place_id in id_list:
         place_id = str(place_id).strip()
         if place_id and place_id not in seen:
-            new_ids.append(place_id)
+            unique_ids.append(place_id)
             seen.add(place_id)
 
-    common_utils.save_json(
-        new_ids,
-        common_utils.DATA_DIR,
-        common_utils.PLACE_ID_PATH.name,
-    )
+    try:
+        common_utils.save_json(
+            unique_ids,
+            common_utils.DATA_DIR,
+            common_utils.PLACE_ID_PATH.name,
+            append=False,
+        )
+    except (OSError, TypeError, ValueError):
+        logging.exception("DB 업체 ID는 등록됐지만 JSON 백업에 실패했습니다.")
+        return
     logging.info(
-        "수집 ID %s개, 신규 추가 %s개, 누적 %s개",
-        len(id_list),
-        len(new_ids),
-        len(existing_ids) + len(new_ids),
+        "DB에서 조회한 업체 ID %s개를 JSON으로 백업했습니다.",
+        len(unique_ids),
+    )
+
+
+def _migrate_legacy_json_to_db() -> None:
+    """기존 JSON 데이터를 한 번만 DB로 이관해 기존 수집 상태를 보존합니다."""
+    if legacy_json_migration_complete():
+        return
+
+    place_ids = common_utils.get_place_id()
+    existing_stores = common_utils.get_store_info()
+    register_place_ids(place_ids)
+
+    imported_stores = 0
+    for store in existing_stores:
+        home = store.get("home")
+        if isinstance(home, dict) and home.get("place_id"):
+            save_restaurant_to_db(store)
+            imported_stores += 1
+
+    mark_legacy_json_migration_complete()
+    logging.info(
+        "기존 JSON 데이터를 DB로 이관했습니다: 업체 %s개, place ID %s개",
+        imported_stores,
+        len(place_ids),
     )
 
 
@@ -437,9 +479,13 @@ def get_reviews(driver: webdriver.Chrome, keyword: str) -> list[dict[str, str]]:
                     card,
                 )
                 if len(pending_reviews) >= 10:
-                    # 수정 전 원문: save_review_json(keyword, temp_list)
-                    # 모듈 내 정의가 없어 실패하던 호출을 공통 유틸리티로 연결합니다.
-                    common_utils.save_review_json(keyword, pending_reviews)
+                    try:
+                        common_utils.save_review_json(keyword, pending_reviews)
+                    except (OSError, TypeError, ValueError):
+                        logging.exception(
+                            "리뷰 DB 저장 전 JSON 백업에 실패했습니다: %s",
+                            keyword,
+                        )
                     pending_reviews = []
 
             if stop_collection:
@@ -488,8 +534,13 @@ def get_reviews(driver: webdriver.Chrome, keyword: str) -> list[dict[str, str]]:
         )
 
     if pending_reviews:
-        # 수정 전 원문: save_review_json(keyword, temp_list)
-        common_utils.save_review_json(keyword, pending_reviews)
+        try:
+            common_utils.save_review_json(keyword, pending_reviews)
+        except (OSError, TypeError, ValueError):
+            logging.exception(
+                "리뷰 DB 저장 전 JSON 백업에 실패했습니다: %s",
+                keyword,
+            )
     logging.info("리뷰 %s개 수집 완료: %s", len(review_list), keyword)
     # 다음 수집 상세 페이지 넘어가기전 대기 코드 추가
     _sleep_randomly("collection_next")
@@ -568,22 +619,19 @@ def _confirm_continue(keyword: str) -> Literal["continue", "stop", "automatic"]:
 
 
 def main(*, confirm_each_store: bool = True) -> None:
-    """기존 데이터 저장, 신규 업체 수집, 리뷰·업체 데이터 DB 저장을 실행합니다."""
+    """DB에서 미수집 업체를 조회해 수집하고 JSON 백업을 저장합니다."""
     common_utils.setup_logging()
-    existing_stores = common_utils.get_store_info()
-    for store in existing_stores:
-        home = store.get("home")
-        if isinstance(home, dict) and home.get("place_id"):
-            save_restaurant_to_db(store)
-
-    keywords = common_utils.filter_new_keywords(common_utils.get_place_id())
+    _migrate_legacy_json_to_db()
+    keywords = get_pending_place_ids()
     if not keywords:
-        logging.info("수집할 신규 업체 ID가 없습니다.")
+        logging.info("DB에 수집 대기 중인 업체 ID가 없습니다.")
         return
 
     random.shuffle(keywords)
     ask_before_next = True
     for index, keyword in enumerate(keywords):
+        if not claim_place_id(keyword):
+            continue
         driver = None
         try:
             driver = create_driver()
@@ -595,13 +643,26 @@ def main(*, confirm_each_store: bool = True) -> None:
                 "total_reaction": get_reaction(driver, keyword),
                 "review": [],
             }
-            common_utils.save_info_to_json([keyword_dict])
+            try:
+                common_utils.save_info_to_json([keyword_dict])
+            except (OSError, TypeError, ValueError):
+                logging.exception(
+                    "업체 중간 JSON 백업에 실패했지만 DB 수집을 계속합니다: %s",
+                    keyword,
+                )
             keyword_dict["review"] = get_reviews(driver, keyword)
             save_restaurant_to_db(keyword_dict)
-            common_utils.save_keyword_to_json([keyword_dict])
+            try:
+                common_utils.save_keyword_to_json([keyword_dict])
+            except (OSError, TypeError, ValueError):
+                logging.exception(
+                    "DB 저장은 완료했지만 JSON 백업 저장에 실패했습니다: %s",
+                    keyword,
+                )
             logging.info("업체 수집 및 저장 완료: %s", keyword)
         except Exception:
             logging.exception("업체 수집 실패: %s", keyword)
+            set_collection_status(keyword, "failed")
         finally:
             if driver is not None:
                 driver.quit()
