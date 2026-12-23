@@ -15,11 +15,11 @@
 |---|---|---|
 | 공통 유틸리티 | 구현 완료 | `common_utils.py`가 실행 당시 현재 경로의 `scraper` 데이터 폴더와 `logs` 로그 폴더, JSON 백업과 기존 JSON 데이터 읽기를 제공합니다. 잘못된 JSON은 빈 데이터로 덮어쓰지 않고 오류로 드러냅니다. |
 | 선택자·대기시간 관리 | 구현 완료 | `selector_manager.py`가 스크립트 위치의 `html_selectors.json`을 읽습니다. 페이지 선택자와 고정/랜덤 `sleep` 시간을 설정 파일에서 관리합니다. 각 선택자의 용도와 HTML 예시는 `data/html_selectors.md`를 참고합니다. |
-| 수집 기능 | 구현 완료 | `scraper.py`에 업체 ID, 업체 홈, 메뉴, 상세정보, 리뷰, 반응 수집 함수가 있습니다. 중복된 `create_driver`/`get_homes` 정의를 하나로 정리했습니다. |
+| 수집 기능 | 구현 완료 | `scraper.py`에 업체 ID·카테고리, 업체 홈, 메뉴, 상세정보, 리뷰, 반응 수집 함수가 있습니다. ID 단계에서 수집한 카테고리는 `restaurants.category`에 저장합니다. |
 | 실행·저장 흐름 | 구현 완료 | `main()`이 DB에서 대기 업체를 조회·선점하고, 업체별 수집 결과를 DB에 저장한 뒤 JSON 백업을 기록합니다. Chrome은 업체별로 종료합니다. |
 | DB 입력 연결 | 구현 완료 | MySQL이 업체 수집 상태와 중복 검사의 기준 저장소입니다. JSON은 백업으로 유지하며, 기존 JSON 데이터는 DB에 한 번만 이관합니다. |
 
-`data/scraper.py`는 DB의 `restaurant_collection_state`를 이용해 대기·진행·완료·실패 상태를 관리합니다. 진행 중인 업체는 DB에서 원자적으로 선점하며, 24시간 이상 갱신되지 않은 선점은 재시도 대상으로 조회합니다. 최초 실행 시 기존 `place_id_list2.json`과 `store_info.json`을 DB로 이관하고, 이후 수집 여부 판별은 JSON을 읽지 않습니다. 상태·이관 테이블은 자동 생성되므로 DB 계정에 테이블 생성 권한이 필요합니다.
+`data/scraper.py`는 DB의 `restaurant_collection_state`를 이용해 대기·진행·완료·실패 상태를 관리합니다. 진행 중인 업체는 DB에서 원자적으로 선점하며, 24시간 이상 갱신되지 않은 선점은 재시도 대상으로 조회합니다. `place_id_list2.json` 백업은 `store`(place ID), `category` 객체 배열로 저장하며, 기존 문자열 배열도 최초 DB 이관 시 읽을 수 있습니다. 최초 실행 시 기존 `place_id_list2.json`과 `store_info.json`을 DB로 이관하고, 이후 수집 여부 판별은 JSON을 읽지 않습니다. DB 저장·통계 전에 허용 목록의 `restaurants.category`와 `restaurants.working_time` 컬럼을 확인하고, 누락된 컬럼만 추가합니다. 상태·이관 테이블 자동 생성 및 컬럼 추가에는 각각 `CREATE TABLE`, `ALTER TABLE` 권한이 필요합니다.
 
 ## 실행 환경 및 설치 라이브러리
 
@@ -61,8 +61,9 @@ py -3.12 main.py
    3. **place ID 및 리뷰 데이터 모두 수집**: 검색어로 place ID를 등록한 뒤 DB의 대기 업체를 수집합니다.
    4. **모든 업장 데이터 수집**: ID 수집 후 DB에서 수집 대기 업체를 조회해 업체별 확인 없이 계속 수집합니다.
    5. **상위 메뉴로 돌아가기**
-2. **통계**: MySQL DB에 저장된 전체 리뷰 수, 업체 수, reaction 종류 수, 업체별 평균 리뷰 수와 모집단 분산을 조회합니다. 평균과 분산은 리뷰가 없는 업체도 0건으로 포함해 계산합니다. 수집 결과는 각 업체 수집이 끝날 때 DB에 저장됩니다.
-3. **나가기**
+2. **백업 파일 만들기**: DB의 전체 place ID와 category를 `scraper/place_id_list2.json`에 `store`·`category` 객체 배열로 저장합니다. DB에 업체 ID가 없으면 기존 파일을 덮어쓰지 않습니다.
+3. **통계**: MySQL DB에 저장된 전체 리뷰 수, 업체 수, 카테고리별 업체 수, reaction 종류 수, 업체별 평균 리뷰 수와 모집단 분산을 조회합니다. 카테고리가 비어 있는 업체는 `미분류`로 집계하며, 평균과 분산은 리뷰가 없는 업체도 0건으로 포함해 계산합니다. 수집 결과는 각 업체 수집이 끝날 때 DB에 저장됩니다.
+4. **나가기**
 
 수집 JSON은 실행 경로의 `scraper` 폴더에 백업되고 로그는 `logs` 폴더에 날짜별로 기록됩니다. 신규 ID는 DB에 먼저 등록되고, 수집 결과는 DB 트랜잭션 성공 후 JSON 백업에 기록됩니다. 업체 수집 상태와 완료 여부는 `restaurant_collection_state` 테이블에 저장됩니다. 기존 JSON 이관은 `collection_migrations` 테이블의 완료 표식을 이용해 한 번만 실행됩니다.
 

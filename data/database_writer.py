@@ -17,6 +17,41 @@ COLLECTION_STATE_TABLE = "restaurant_collection_state"
 MIGRATION_TABLE = "collection_migrations"
 LEGACY_JSON_MIGRATION = "legacy_json_import_v1"
 COLLECTION_CLAIM_TIMEOUT_HOURS = 24
+RESTAURANT_COLUMNS_TO_ENSURE = {
+    "category": "TEXT NULL",
+    "working_time": "TEXT NULL",
+}
+
+
+def ensure_restaurant_columns(cursor: Any) -> None:
+    """고정된 업체 컬럼만 확인하고 누락된 컬럼을 추가합니다."""
+    cursor.execute(
+        """
+        SELECT COLUMN_NAME
+        FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE()
+          AND TABLE_NAME = %s
+        """,
+        ("restaurants",),
+    )
+    rows = cursor.fetchall()
+    existing_columns = {
+        row["COLUMN_NAME"] if isinstance(row, dict) else row[0]
+        for row in rows
+    }
+    if not existing_columns:
+        raise RuntimeError(
+            "restaurants 테이블이 없습니다. 기본 DB 스키마를 먼저 준비하세요."
+        )
+
+    for column_name, definition in RESTAURANT_COLUMNS_TO_ENSURE.items():
+        if column_name in existing_columns:
+            continue
+        cursor.execute(
+            f"ALTER TABLE restaurants ADD COLUMN `{column_name}` {definition}"
+        )
+        existing_columns.add(column_name)
+        logging.info("DB 컬럼을 추가했습니다: restaurants.%s", column_name)
 
 
 def _ensure_collection_tables(cursor: Any) -> None:
@@ -63,6 +98,14 @@ def _clean_text(value: Any) -> str | None:
     if value is None or value == NONE_DATA:
         return None
     return str(value).strip()
+
+
+def _clean_category(value: Any) -> str | None:
+    """분류 미확인 표시는 제외하고 실제 업체 분류만 반환합니다."""
+    category = _clean_text(value)
+    if category in {"", "미분류"}:
+        return None
+    return category
 
 
 def _clean_price(value: Any) -> int | None:
@@ -150,27 +193,44 @@ def _get_reaction_id(cursor: Any, reaction_name: str) -> int:
     return cursor.lastrowid
 
 
-def register_place_ids(place_ids: list[str]) -> int:
-    """중복을 제거한 업체 ID를 DB에 등록하고 등록한 업체 수를 반환합니다."""
-    unique_ids = list(dict.fromkeys(str(place_id).strip() for place_id in place_ids))
-    unique_ids = [place_id for place_id in unique_ids if place_id]
-    if not unique_ids:
+def register_place_ids(
+    place_ids: list[str] | dict[str, str | None],
+) -> int:
+    """업체 ID와 선택적으로 수집한 카테고리를 DB에 등록합니다."""
+    source = (
+        place_ids.items()
+        if isinstance(place_ids, dict)
+        else ((place_id, None) for place_id in place_ids)
+    )
+    place_categories: dict[str, str | None] = {}
+    for raw_place_id, raw_category in source:
+        place_id = str(raw_place_id).strip()
+        if not place_id:
+            continue
+        category = _clean_category(raw_category)
+        if place_id not in place_categories or category is not None:
+            place_categories[place_id] = category
+
+    if not place_categories:
         return 0
 
     connection = connect_database()
     cursor = None
     try:
         cursor = connection.cursor()
+        ensure_restaurant_columns(cursor)
         _ensure_collection_tables(cursor)
-        for place_id in unique_ids:
+        for place_id, category in place_categories.items():
             placeholder_name = f"미수집 업체 ({place_id})"[:100]
             cursor.execute(
                 """
-                INSERT INTO restaurants (name, place_id)
-                VALUES (%s, %s)
-                ON DUPLICATE KEY UPDATE place_id = VALUES(place_id)
+                INSERT INTO restaurants (name, category, place_id)
+                VALUES (%s, %s, %s)
+                ON DUPLICATE KEY UPDATE
+                    place_id = VALUES(place_id),
+                    category = COALESCE(VALUES(category), category)
                 """,
-                (placeholder_name, place_id),
+                (placeholder_name, category, place_id),
             )
             cursor.execute(
                 f"""
@@ -187,8 +247,11 @@ def register_place_ids(place_ids: list[str]) -> int:
                 ("미수집 업체 (%", place_id),
             )
         connection.commit()
-        logging.info("place ID %s개를 DB에 등록했습니다.", len(unique_ids))
-        return len(unique_ids)
+        logging.info(
+            "place ID %s개와 카테고리를 DB에 등록했습니다.",
+            len(place_categories),
+        )
+        return len(place_categories)
     except Exception:
         connection.rollback()
         logging.exception("place ID DB 등록에 실패했습니다.")
@@ -220,12 +283,35 @@ def get_all_place_ids() -> list[str]:
         connection.close()
 
 
+def get_all_place_id_records() -> list[dict[str, str | None]]:
+    """DB의 전체 업체 ID와 카테고리를 백업용으로 반환합니다."""
+    connection = connect_database()
+    try:
+        cursor = connection.cursor(dictionary=True)
+        try:
+            ensure_restaurant_columns(cursor)
+            cursor.execute(
+                """
+                SELECT place_id AS store, category
+                FROM restaurants
+                WHERE place_id IS NOT NULL
+                ORDER BY restaurant_id
+                """
+            )
+            return cursor.fetchall()
+        finally:
+            cursor.close()
+    finally:
+        connection.close()
+
+
 def get_pending_place_ids() -> list[str]:
     """완료되지 않은 업체 ID를 DB에서 조회합니다."""
     connection = connect_database()
     cursor = None
     try:
         cursor = connection.cursor(dictionary=True)
+        ensure_restaurant_columns(cursor)
         _ensure_collection_tables(cursor)
         cursor.execute(
             f"""
@@ -376,7 +462,8 @@ def _upsert_restaurant(cursor: Any, home: dict[str, Any]) -> int:
     """업체 정보를 기존 레코드에 갱신하거나 새 레코드로 추가해 ID를 반환합니다."""
     place_id = _clean_text(home.get("place_id"))
     name = _clean_text(home.get("name")) or f"미수집 업체 ({place_id or 'unknown'})"
-    working_time = _clean_text(home.get("working_time") or home.get("category"))
+    category = _clean_category(home.get("category"))
+    working_time = _clean_text(home.get("working_time"))
     address = _clean_text(home.get("address"))
     phone = _clean_text(home.get("phone"))
 
@@ -406,22 +493,32 @@ def _upsert_restaurant(cursor: Any, home: dict[str, Any]) -> int:
             """
             UPDATE restaurants
             SET name = %s,
+                category = COALESCE(%s, category),
                 working_time = %s,
                 address = %s,
                 phone = %s,
                 place_id = COALESCE(place_id, %s)
             WHERE restaurant_id = %s
             """,
-            (name, working_time, address, phone, place_id, restaurant_id),
+            (
+                name,
+                category,
+                working_time,
+                address,
+                phone,
+                place_id,
+                restaurant_id,
+            ),
         )
         return restaurant_id
 
     cursor.execute(
         """
-        INSERT INTO restaurants (name, working_time, address, phone, place_id)
-        VALUES (%s, %s, %s, %s, %s)
+        INSERT INTO restaurants
+            (name, category, working_time, address, phone, place_id)
+        VALUES (%s, %s, %s, %s, %s, %s)
         """,
-        (name, working_time, address, phone, place_id),
+        (name, category, working_time, address, phone, place_id),
     )
     return cursor.lastrowid
 
@@ -646,6 +743,7 @@ def save_restaurant_to_db(store: dict[str, Any]) -> None:
     cursor = None
     try:
         cursor = connection.cursor(dictionary=True)
+        ensure_restaurant_columns(cursor)
         _ensure_collection_tables(cursor)
         restaurant_id = _upsert_restaurant(cursor, home)
         _save_menus(cursor, restaurant_id, store.get("menu", {}))

@@ -126,16 +126,21 @@ div[data-testid="restaurant"] a[aria-label]
 | 키 | 용도 | 선택자 예시 |
 |---|---|---|
 | `scroll_container` | 검색 결과가 들어 있고 내부 스크롤을 움직일 요소입니다. | `div.results[role='list']`, `#search-results` |
-| `items` | 업체 ID 메타데이터가 든 링크 요소를 선택합니다. 현재 코드는 각 요소의 `data-nlog-params` 속성에서 JSON을 읽어 `place_id`를 추출합니다. 실제 사이트에서 ID가 다른 속성/구조에 있으면 코드의 추출 방식도 함께 확인해야 합니다. | `a[data-place-id]`, `a[data-nlog-params]` |
+| `items` | 업체별 결과 항목을 선택합니다. ID 링크와 카테고리는 이 항목의 자식에서 조회합니다. | `.XUrfU li`, `li.result-item` |
+| `id_link` | 업체 ID가 포함된 링크입니다. `data-nlog-params` JSON에서 `place_id`를 읽습니다. | `a[data-nlog-params]`, `a[data-place-id]` |
+| `category` | 결과 항목 안에서 업체 카테고리를 읽습니다. 여러 후보 선택자를 지정하면 첫 번째 텍스트를 사용합니다. | `span.KCMnt, span.YzBgS, span.NOJeK` |
 | `next_button_xpath` | 검색 결과의 다음 페이지를 누르는 XPath입니다. 이 항목만 CSS가 아니라 XPath로 조회합니다. | `//button[@aria-label='다음 페이지']`, `//a[normalize-space()='다음']` |
 
 ```html
-<div id="search-results">
-  <a data-place-id="12345" href="/place/12345">업체 이름</a>
-</div>
+<ul class="XUrfU">
+  <li class="result-item">
+    <a data-nlog-params='{"place_id":"12345"}' href="/place/12345">업체 이름</a>
+    <span class="KCMnt">한식</span>
+  </li>
+</ul>
 ```
 
-위 예시의 ID가 `data-place-id`에 있다면 `items`를 `a[data-place-id]`로 바꾸는 것만으로는 현재 추출 코드가 해당 속성을 읽지 않습니다. 현재 코드는 `data-nlog-params`를 JSON으로 해석하므로, 사이트 구조가 다를 때는 선택자와 ID를 읽는 로직이 모두 맞는지 확인하세요.
+위 예시처럼 `items`는 업체별 부모 항목, `id_link`는 ID가 든 자식 링크, `category`는 분류 텍스트 요소를 가리킵니다. 사이트에서 ID가 `data-place-id`처럼 다른 속성에 있다면 선택자뿐 아니라 `scraper.py`의 ID 파싱도 함께 수정해야 합니다. 카테고리를 찾지 못한 결과는 `미분류`로 반환되며 DB 저장 시 기존 분류를 덮어쓰지 않습니다.
 
 ### `waits` — 페이지 로딩 대기 시간
 

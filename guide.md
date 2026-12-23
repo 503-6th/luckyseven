@@ -55,3 +55,7 @@ pull 실행시 error 발생할 경우
 git pull origin main --allow-unrelated-histories
 ```
 
+수정 반영을 원하지 않는 파일
+```shell
+git reset HEAD "파일명.확장자"
+```

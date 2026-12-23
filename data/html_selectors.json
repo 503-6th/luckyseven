@@ -38,7 +38,9 @@
     },
     "place_id" : {
         "scroll_container": "#_pcmap_list_scroll_container",
-        "items": ".XUrfU a[data-nlog-params]",
+        "items": ".XUrfU li",
+        "id_link": "a[data-nlog-params]",
+        "category": "span.KCMnt, span.YzBgS, span.NOJeK",
         "next_button_xpath": "//a[.//span[text()='다음페이지']]"
     },
     "waits": {

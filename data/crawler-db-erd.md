@@ -5,8 +5,10 @@
 이 문서는 `data/database_writer.py`, `data/review_database.py`,
 `data/summary_statistics.py`, `data/scraper.py`의 현재 SQL 사용 방식을 기준으로
 작성했습니다. 업체 기본 테이블은 확정된 `working_time` 컬럼을 사용하며,
-수집한 `category` 값은 해당 컬럼의 대체 입력으로 사용됩니다.
+`category`는 별도 컬럼으로 저장됩니다.
 `restaurant_collection_state`와 `collection_migrations`는 실행 시 자동 생성됩니다.
+DB 저장·통계 진입 시 고정 허용 목록의 `restaurants.category`와
+`restaurants.working_time` 컬럼을 확인하고, 누락된 컬럼만 추가합니다.
 
 관계선은 코드에서 사용하는 논리적 조인을 나타냅니다. 수집 상태 테이블의
 `place_id` 관계는 애플리케이션 조회 기준이며, 현재 코드에서 외래 키를 생성하지
@@ -20,6 +22,7 @@ erDiagram
         int restaurant_id PK
         varchar place_id UK
         varchar name
+        text category
         text working_time
         varchar address
         varchar phone
@@ -101,9 +104,9 @@ flowchart TD
     USER["사용자: 메뉴 선택 및 검색어 입력"]
 
     subgraph ID_COLLECTION["업체 ID 수집"]
-        ID_SEARCH["Selenium: Naver Place 검색 결과에서 place_id 수집"]
-        REGISTER["register_place_ids: ID 중복 없이 등록"]
-        RESTAURANTS["restaurants: 미수집 업체 placeholder"]
+        ID_SEARCH["Selenium: 검색 결과에서 place_id와 category 수집"]
+        REGISTER["register_place_ids: ID와 category 등록"]
+        RESTAURANTS["restaurants: 업체 placeholder와 category"]
         PENDING["restaurant_collection_state: pending"]
         ALL_IDS["get_all_place_ids: DB 전체 ID 조회"]
         ID_BACKUP[("scraper/place_id_list2.json 백업")]
@@ -161,7 +164,7 @@ flowchart TD
 
 | 구간 | 입력/조회 | 출력/저장 |
 |---|---|---|
-| 업체 ID 수집 | 검색어, Naver Place 결과 | DB `restaurants` 및 수집 상태, ID JSON 백업 |
+| 업체 ID 수집 | 검색어, Naver Place 결과의 ID·category | DB `restaurants` 및 수집 상태, ID JSON 백업 |
 | 기존 데이터 이관 | 최초 1회 기존 ID·업체 JSON | DB 업체·리뷰 데이터, 이관 완료 표시 |
 | 수집 대상 선정 | DB `restaurants`와 상태 테이블 조인 | 미완료 업체 `place_id` 목록 |
 | 중복 리뷰 판별 | DB `restaurants`와 `reviews` 조회 | 기존 리뷰 키 집합 |

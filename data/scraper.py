@@ -122,11 +122,11 @@ def create_driver() -> webdriver.Chrome:
     return driver
 
 
-def get_id(driver: webdriver.Chrome, keyword: str) -> list[str]:
-    """검색어의 업체 검색 결과를 순회하며 고유한 업체 ID 목록을 수집합니다."""
-    id_list: list[str] = []
+def get_id(driver: webdriver.Chrome, keyword: str) -> dict[str, str]:
+    """검색 결과에서 업체 ID와 카테고리를 중복 없이 수집합니다."""
+    place_categories: dict[str, str] = {}
     url = (
-        "https://pcmap.place.naver.com/place/list?"
+        "https://pcmap.place.naver.com/restaurant/list?"
         f"query={quote(keyword)}&x=127.133088&y=35.837424"
     )
     driver.get(url)
@@ -157,20 +157,55 @@ def get_id(driver: webdriver.Chrome, keyword: str) -> list[str]:
                 last_height = new_height
 
             items_selector = sm.get("place_id", "items")
-            id_items = driver.find_elements(By.CSS_SELECTOR, items_selector)
-            for item in id_items:
-                raw_text = item.get_attribute("data-nlog-params")
-                if not raw_text:
-                    continue
+            result_items = driver.find_elements(By.CSS_SELECTOR, items_selector)
+            for item in result_items:
                 try:
+                    id_links = item.find_elements(
+                        By.CSS_SELECTOR, sm.get("place_id", "id_link")
+                    )
+                    if not id_links:
+                        continue
+                    raw_text = id_links[0].get_attribute("data-nlog-params")
+                    if not raw_text:
+                        continue
                     place_id = json.loads(raw_text).get("place_id")
                 except json.JSONDecodeError:
                     logging.warning("업체 ID 데이터를 JSON으로 읽지 못했습니다.")
                     continue
-                if place_id:
-                    place_id = str(place_id).strip()
-                    if place_id and place_id not in id_list:
-                        id_list.append(place_id)
+                except Exception:
+                    logging.warning(
+                        "검색 결과에서 업체 ID를 읽지 못했습니다.",
+                        exc_info=True,
+                    )
+                    continue
+                if not place_id:
+                    continue
+
+                place_id = str(place_id).strip()
+                if not place_id:
+                    continue
+
+                category = "미분류"
+                try:
+                    category_elements = item.find_elements(
+                        By.CSS_SELECTOR, sm.get("place_id", "category")
+                    )
+                    if category_elements:
+                        category = (
+                            category_elements[0].get_attribute("textContent")
+                            or category_elements[0].text
+                            or ""
+                        ).strip() or "미분류"
+                except Exception:
+                    logging.warning(
+                        "업체 카테고리 수집 실패: %s", place_id, exc_info=True
+                    )
+
+                previous_category = place_categories.get(place_id)
+                if previous_category is None or (
+                    previous_category == "미분류" and category != "미분류"
+                ):
+                    place_categories[place_id] = category
 
             next_selector = sm.get("place_id", "next_button_xpath")
             next_button = WebDriverWait(driver, 10).until(
@@ -184,35 +219,75 @@ def get_id(driver: webdriver.Chrome, keyword: str) -> list[str]:
             logging.info("업체 검색 페이지 수집을 종료합니다.", exc_info=True)
             break
 
-    logging.info("검색어 '%s'에서 업체 ID %s개를 수집했습니다.", keyword, len(id_list))
-    return id_list
+    logging.info(
+        "검색어 '%s'에서 업체 ID·카테고리 %s개를 수집했습니다.",
+        keyword,
+        len(place_categories),
+    )
+    return place_categories
 
 
-def save_id_to_json(id_list: list[str], keyword: str | None = None) -> None:
-    """DB에서 전달받은 전체 업체 ID를 JSON 백업으로 덮어씁니다."""
+def save_id_to_json(
+    place_records: list[str | dict[str, Any]] | dict[str, str | None],
+    keyword: str | None = None,
+) -> bool:
+    """DB에서 전달받은 업체 ID와 카테고리를 JSON 백업으로 덮어씁니다."""
     del keyword  # 기존 호출 형식과의 호환을 위해 인자를 유지합니다.
-    unique_ids = []
-    seen: set[str] = set()
-    for place_id in id_list:
+    place_categories: dict[str, str] = {}
+    source = (
+        (
+            {"store": place_id, "category": category}
+            for place_id, category in place_records.items()
+        )
+        if isinstance(place_records, dict)
+        else iter(place_records)
+    )
+    for record in source:
+        if isinstance(record, dict):
+            if "store" not in record:
+                raise ValueError("업체 백업 객체에 store 필드가 없습니다.")
+            place_id = record["store"]
+            raw_category = record.get("category")
+        else:
+            place_id = record
+            raw_category = None
+
+        if place_id is None:
+            continue
         place_id = str(place_id).strip()
-        if place_id and place_id not in seen:
-            unique_ids.append(place_id)
-            seen.add(place_id)
+        if not place_id:
+            continue
+        category = (
+            str(raw_category).strip()
+            if raw_category is not None
+            else ""
+        ) or "미분류"
+        previous_category = place_categories.get(place_id)
+        if previous_category is None or (
+            previous_category == "미분류" and category != "미분류"
+        ):
+            place_categories[place_id] = category
+
+    backup_records = [
+        {"store": place_id, "category": category}
+        for place_id, category in place_categories.items()
+    ]
 
     try:
         common_utils.save_json(
-            unique_ids,
+            backup_records,
             common_utils.DATA_DIR,
             common_utils.PLACE_ID_PATH.name,
             append=False,
         )
     except (OSError, TypeError, ValueError):
         logging.exception("DB 업체 ID는 등록됐지만 JSON 백업에 실패했습니다.")
-        return
+        return False
     logging.info(
-        "DB에서 조회한 업체 ID %s개를 JSON으로 백업했습니다.",
-        len(unique_ids),
+        "DB에서 조회한 업체 ID·카테고리 %s개를 JSON으로 백업했습니다.",
+        len(backup_records),
     )
+    return True
 
 
 def _migrate_legacy_json_to_db() -> None:
@@ -220,9 +295,9 @@ def _migrate_legacy_json_to_db() -> None:
     if legacy_json_migration_complete():
         return
 
-    place_ids = common_utils.get_place_id()
+    place_records = common_utils.get_place_records()
     existing_stores = common_utils.get_store_info()
-    register_place_ids(place_ids)
+    register_place_ids(place_records)
 
     imported_stores = 0
     for store in existing_stores:
@@ -235,7 +310,7 @@ def _migrate_legacy_json_to_db() -> None:
     logging.info(
         "기존 JSON 데이터를 DB로 이관했습니다: 업체 %s개, place ID %s개",
         imported_stores,
-        len(place_ids),
+        len(place_records),
     )
 
 
