@@ -1,10 +1,13 @@
 """Stage 3: Batch inference on MySQL reviews with fine-tuned KcELECTRA and DB UPSERT."""
 # ============================================================================
 # [3단계: MySQL 연동 일괄 추론 및 적재] 03_analyze_reviews.py
-# - 역할: MySQL(restaurant_db)에서 리뷰를 조회해 fineTuningKc_2.py로 학습한
+# - 역할: MySQL(restaurant_db)에서 리뷰를 조회해 fineTuningKc.py로 학습한
 #         KcELECTRA 모델(./kcelectra-base-v2022)로 6개 속성을 일괄 추론하고,
 #         결과를 review_predictions 테이블에 UPSERT 및 JSON/CSV로 저장합니다.
 # - 필요 패키지: pip install numpy pandas tqdm transformers torch pymysql python-dotenv
+# 50행 테스트 실행 python 03_analyze_reviews_db.py --limit 50
+# 특정 매장만 분석 python 03_analyze_reviews_db.py --place-id 12345678
+# 전체 분석 python 03_analyze_reviews_db.py --batch-size 32
 # ============================================================================
 
 import argparse
@@ -110,7 +113,7 @@ def is_valid_review_text(raw_text: Any, skip_symbol_only: bool = True) -> Tuple[
 
 
 # ==========================================
-# fineTuningKc_2.py와 동일한 Multi-Head 모델 정의
+# fineTuningKc.py와 동일한 Multi-Head 모델 정의
 # ==========================================
 class KcElectraMultiAspectClassifier(nn.Module):
     def __init__(
@@ -662,14 +665,14 @@ def main() -> None:
     if not os.path.exists(label_maps_path):
         print(
             f"[ERROR] 라벨 매핑 파일을 찾을 수 없습니다: {label_maps_path}\n"
-            "        fineTuningKc_2.py를 먼저 실행해 모델과 label_maps.json을 저장하세요."
+            "        fineTuningKc.py를 먼저 실행해 모델과 label_maps.json을 저장하세요."
         )
         sys.exit(1)
 
     if not os.path.exists(weights_path):
         print(
             f"[ERROR] 모델 가중치 파일을 찾을 수 없습니다: {weights_path}\n"
-            "        fineTuningKc_2.py를 먼저 실행해 best_model.pt를 저장하세요."
+            "        fineTuningKc.py를 먼저 실행해 best_model.pt를 저장하세요."
         )
         sys.exit(1)
 
