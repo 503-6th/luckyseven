@@ -26,9 +26,9 @@
     "%SystemRoot%\System32\chcp.com" 65001 > nul
 )
 
-@for %%i in ("D:\KJH\DEV\Python\ProjectA\program v0.1\.venv") do @set "VIRTUAL_ENV=%%~fi"
+@for %%i in ("D:\KJH\DEV\Python\ProjectA\programV01\.venv") do @set "VIRTUAL_ENV=%%~fi"
 
-@set "VIRTUAL_ENV_PROMPT=program v0.1"
+@set "VIRTUAL_ENV_PROMPT=programV01"
 @if NOT DEFINED VIRTUAL_ENV_PROMPT (
     @for %%d in ("%VIRTUAL_ENV%") do @set "VIRTUAL_ENV_PROMPT=%%~nxd"
 )

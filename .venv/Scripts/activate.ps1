@@ -58,8 +58,8 @@ deactivate -nondestructive
 $VIRTUAL_ENV = $BASE_DIR
 $env:VIRTUAL_ENV = $VIRTUAL_ENV
 
-if ("program v0.1" -ne "") {
-    $env:VIRTUAL_ENV_PROMPT = "program v0.1"
+if ("programV01" -ne "") {
+    $env:VIRTUAL_ENV_PROMPT = "programV01"
 }
 else {
     $env:VIRTUAL_ENV_PROMPT = $( Split-Path $env:VIRTUAL_ENV -Leaf )

@@ -79,7 +79,7 @@ end
 # Unset irrelevant variables.
 deactivate nondestructive
 
-set -gx VIRTUAL_ENV 'D:\KJH\DEV\Python\ProjectA\program v0.1\.venv'
+set -gx VIRTUAL_ENV 'D:\KJH\DEV\Python\ProjectA\programV01\.venv'
 if string match -qr 'CYGWIN|MSYS|MINGW' (uname); and command -s cygpath >/dev/null
     set -gx VIRTUAL_ENV (cygpath -u "$VIRTUAL_ENV")
 end
@@ -94,8 +94,8 @@ set -gx PATH "$VIRTUAL_ENV"'/Scripts' $PATH
 
 # Prompt override provided?
 # If not, just use the environment name.
-if test -n 'program v0.1'
-    set -gx VIRTUAL_ENV_PROMPT 'program v0.1'
+if test -n 'programV01'
+    set -gx VIRTUAL_ENV_PROMPT 'programV01'
 else
     set -gx VIRTUAL_ENV_PROMPT (basename "$VIRTUAL_ENV")
 end

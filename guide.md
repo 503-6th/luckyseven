@@ -5,6 +5,13 @@ github 업데이트시 중요파일 제외하기
 ```
 
 
+환경 구성 GUIDE
+```shell
+uv init . --python 3.12
+uv venv
+uv add selenium pandas mysql-connector-python python-dotenv
+```
+
 
 연결된 주소 확인
 ```shell
