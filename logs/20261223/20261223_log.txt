@@ -2260,3 +2260,7 @@ Symbols not available. Dumping unresolved backtrace:
 2026-12-23 10:08:55,956 : INFO - 사용자가 프로그램을 종료했습니다.
 2026-12-23 10:11:47,083 : INFO - 실행 경로: d:\KJH\DEV\Python\ProjectA\programV01
 2026-12-23 10:11:57,109 : INFO - 사용자가 프로그램을 종료했습니다.
+2026-12-23 11:11:48,687 : INFO - 실행 경로: D:\KJH\DEV\Python\ProjectA\programV01
+2026-12-23 11:11:51,306 : INFO - package: mysql.connector.plugins
+2026-12-23 11:11:51,306 : INFO - plugin_name: caching_sha2_password
+2026-12-23 11:11:51,307 : INFO - AUTHENTICATION_PLUGIN_CLASS: MySQLCachingSHA2PasswordAuthPlugin
