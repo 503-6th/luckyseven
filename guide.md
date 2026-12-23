@@ -59,3 +59,29 @@ git pull origin main --allow-unrelated-histories
 ```shell
 git reset HEAD "파일명.확장자"
 ```
+
+git 이 이미 추적중인 파일을 추적 목록에서 제거하기
+```shell
+git rm --cached <파일명>
+```
+
+폴더 전체일 경우
+```shell
+git rm -r --cached "<폴더명>/"
+```
+
+- 제거 후 반드시 순서를 지켜서 수행할 것
+    ```memo
+    .gitignore 파일에 해당 리스트 추가
+    ```
+
+    git 캐시에서 삭제
+    ```shell
+    git rm -r --cached .
+    ```
+
+    변경사항 커밋
+    ```shell
+    git add .
+    git commit -m "추적하던 파일을 .gitignore에 추가하고 인덱스에서 제거함"
+    ```

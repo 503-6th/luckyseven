@@ -3,22 +3,22 @@
 import logging
 
 from data import common_utils, scraper
+from data.database_backup import create_database_backup
 from data.database_writer import get_all_place_id_records, register_place_ids
 from data.summary_statistics import show_summary_statistics
 
 
 def create_backup_file() -> None:
-    """DB의 업체 ID와 카테고리를 place ID JSON 백업으로 저장합니다."""
-    place_records = get_all_place_id_records()
-    if not place_records:
-        logging.warning("DB에 업체 ID가 없어 JSON 백업 파일을 만들지 않았습니다.")
-        print("DB에 업체 ID가 없어 백업 파일을 만들지 않았습니다.")
-        return
-
-    if scraper.save_id_to_json(place_records):
-        print(f"백업 파일을 생성했습니다: {common_utils.PLACE_ID_PATH}")
-    else:
-        print("백업 파일 생성에 실패했습니다. 로그를 확인하세요.")
+    """DB 전체와 업체별 리뷰를 JSON 백업으로 저장합니다."""
+    result = create_database_backup(common_utils.DATA_DIR)
+    print(
+        "DB 백업 완료: "
+        f"테이블 {result['table_count']}개, "
+        f"전체 행 {result['row_count']}개, "
+        f"리뷰 {result['review_count']}개"
+    )
+    print(f"테이블 백업: {common_utils.DATA_DIR / 'database_backup'}")
+    print(f"리뷰 백업: {common_utils.DATA_DIR / 'reviews'}")
 
 
 def collect_place_ids() -> None:

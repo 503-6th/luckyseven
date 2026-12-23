@@ -158,6 +158,10 @@ flowchart TD
         DB_TABLES --> STATS
         DUP_QUERY --> DB_TABLES
     end
+
+    USER --> DB_TABLES_BACKUP["메인 메뉴: 전체 DB JSON 백업"]
+    DB_TABLES_BACKUP --> TABLE_BACKUP[("scraper/database_backup/{table}.json")]
+    DB_TABLES_BACKUP --> REVIEW_BACKUP[("scraper/reviews/{place_id}_reviews.json")]
 ```
 
 ## 입출력 요약

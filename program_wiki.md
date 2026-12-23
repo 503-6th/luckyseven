@@ -19,7 +19,11 @@
 | 실행·저장 흐름 | 구현 완료 | `main()`이 DB에서 대기 업체를 조회·선점하고, 업체별 수집 결과를 DB에 저장한 뒤 JSON 백업을 기록합니다. Chrome은 업체별로 종료합니다. |
 | DB 입력 연결 | 구현 완료 | MySQL이 업체 수집 상태와 중복 검사의 기준 저장소입니다. JSON은 백업으로 유지하며, 기존 JSON 데이터는 DB에 한 번만 이관합니다. |
 
-`data/scraper.py`는 DB의 `restaurant_collection_state`를 이용해 대기·진행·완료·실패 상태를 관리합니다. 진행 중인 업체는 DB에서 원자적으로 선점하며, 24시간 이상 갱신되지 않은 선점은 재시도 대상으로 조회합니다. `place_id_list2.json` 백업은 `store`(place ID), `category` 객체 배열로 저장하며, 기존 문자열 배열도 최초 DB 이관 시 읽을 수 있습니다. 최초 실행 시 기존 `place_id_list2.json`과 `store_info.json`을 DB로 이관하고, 이후 수집 여부 판별은 JSON을 읽지 않습니다. DB 저장·통계 전에 허용 목록의 `restaurants.category`와 `restaurants.working_time` 컬럼을 확인하고, 누락된 컬럼만 추가합니다. 상태·이관 테이블 자동 생성 및 컬럼 추가에는 각각 `CREATE TABLE`, `ALTER TABLE` 권한이 필요합니다.
+`data/scraper.py`는 DB의 `restaurant_collection_state`를 이용해 대기·진행·완료·실패 상태를 관리합니다. 진행 중인 업체는 DB에서 원자적으로 선점하며, 24시간 이상 갱신되지 않은 선점은 재시도 대상으로 조회합니다.
+
+`place_id_list2.json` 백업은 `store`(place ID), `category` 객체 배열로 저장하며, 기존 문자열 배열도 최초 DB 이관 시 읽을 수 있습니다. 최초 실행 시 기존 `place_id_list2.json`과 `store_info.json`을 DB로 이관하고, 이후 수집 여부 판별은 JSON을 읽지 않습니다.
+
+DB 저장·통계 전에 허용 목록의 `restaurants.category`와 `restaurants.working_time` 컬럼을 확인하고, 누락된 컬럼만 추가합니다. 상태·이관 테이블 자동 생성 및 컬럼 추가에는 각각 `CREATE TABLE`, `ALTER TABLE` 권한이 필요합니다.
 
 ## 실행 환경 및 설치 라이브러리
 
@@ -61,7 +65,7 @@ py -3.12 main.py
    3. **place ID 및 리뷰 데이터 모두 수집**: 검색어로 place ID를 등록한 뒤 DB의 대기 업체를 수집합니다.
    4. **모든 업장 데이터 수집**: ID 수집 후 DB에서 수집 대기 업체를 조회해 업체별 확인 없이 계속 수집합니다.
    5. **상위 메뉴로 돌아가기**
-2. **백업 파일 만들기**: DB의 전체 place ID와 category를 `scraper/place_id_list2.json`에 `store`·`category` 객체 배열로 저장합니다. DB에 업체 ID가 없으면 기존 파일을 덮어쓰지 않습니다.
+2. **백업 파일 만들기**: 현재 DB의 모든 기본 테이블 행을 `scraper/database_backup/`의 테이블별 JSON과 `manifest.json`으로 내보냅니다. 업체별 DB 리뷰도 `scraper/reviews/{place_id}_reviews.json` 형식으로 전체 내보내고, 업체 ID·카테고리 백업을 함께 갱신합니다. 테이블 행과 리뷰는 배치로 읽고 JSON 파일은 임시 파일 기록 후 교체합니다.
 3. **통계**: MySQL DB에 저장된 전체 리뷰 수, 업체 수, 카테고리별 업체 수, reaction 종류 수, 업체별 평균 리뷰 수와 모집단 분산을 조회합니다. 카테고리가 비어 있는 업체는 `미분류`로 집계하며, 평균과 분산은 리뷰가 없는 업체도 0건으로 포함해 계산합니다. 수집 결과는 각 업체 수집이 끝날 때 DB에 저장됩니다.
 4. **나가기**
 
