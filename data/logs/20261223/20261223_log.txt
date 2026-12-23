@@ -1,4 +1,0 @@
-2026-12-23 09:16:30,455 : INFO - 실행 경로: d:\KJH\DEV\Python\ProjectA\programV01\data
-2026-12-23 09:16:30,455 : WARNING - 업체 ID 파일이 없습니다: d:\KJH\DEV\Python\ProjectA\programV01\data\scraper\place_id_list2.json
-2026-12-23 09:16:30,455 : INFO - 전체 0개 중 기수집 0개 제외 -> 0개 수집 예정
-2026-12-23 09:16:30,455 : INFO - 수집할 신규 업체 ID가 없습니다.
