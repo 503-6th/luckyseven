@@ -154,5 +154,6 @@ div[data-testid="restaurant"] a[aria-label]
 | `review_more_long` | 리뷰 더보기 버튼을 30회 누를 때마다 적용 |
 | `reaction_more` | 반응 더보기 버튼을 누른 뒤 |
 | `between_restaurants` | 업체 한 곳 처리가 끝난 뒤 다음 업체로 넘어가기 전 |
+| `collection_next` | 다음 수집 페이지 넘어가기 전 |
 
 대기는 페이지 상태를 대신 확인하지 않습니다. 가능하면 선택자가 실제 페이지에 나타나는지도 함께 확인하고, 대기 시간은 수집 환경과 로딩 속도에 맞게 조정하세요.
