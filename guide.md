@@ -85,3 +85,22 @@ git rm -r --cached "<폴더명>/"
     git add .
     git commit -m "추적하던 파일을 .gitignore에 추가하고 인덱스에서 제거함"
     ```
+
+project.toml 이메일 수정법
+
+```
+작업 환경에 `.gitattributes` 파일을 생성합니다
+```
+
+
+```bash
+# 커밋할 때는 이메일을 제거(또는 공통값으로 변경)하는 스크립트 실행
+git config filter.hide-email.clean "sed 's/email = \".*\"/email = \"common@example.com\"/'"
+# 체크아웃할 때는 내 이메일로 다시 되돌리는 스크립트 실행
+git config filter.hide-email.smudge "sed 's/email = \"common@example.com\"/email = \"my.email@domain.com\"/'"
+```
+
+
+git stash
+git pull
+git stash pop
