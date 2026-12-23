@@ -52,7 +52,8 @@
         "review_more": [3, 6],
         "review_more_long": [10, 15],
         "reaction_more": [2, 4],
-        "between_restaurants": [3, 6]
+        "between_restaurants": [3, 6],
+        "collection_next": [2, 4]
     }
 
 }

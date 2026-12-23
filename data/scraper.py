@@ -242,6 +242,8 @@ def get_homes(driver: webdriver.Chrome, keyword: str) -> dict[str, str]:
         logging.warning("영업 시간 수집 실패: %s", keyword, exc_info=True)
 
     logging.info("업체 홈 정보 수집 완료: %s", keyword)
+    # 다음 수집 상세 페이지 넘어가기전 대기 코드 추가
+    _sleep_randomly("collection_next")
     return home
 
 
@@ -296,6 +298,8 @@ def get_menus(driver: webdriver.Chrome, keyword: str) -> dict[str, dict[str, str
         menu_dict[name] = {"menu_content": info, "price": price}
 
     logging.info("메뉴 %s개 수집 완료: %s", len(menu_dict), keyword)
+    # 다음 수집 상세 페이지 넘어가기전 대기 코드 추가
+    _sleep_randomly("collection_next")
     return menu_dict
 
 
@@ -328,7 +332,8 @@ def get_informations(driver: webdriver.Chrome, keyword: str) -> list[str]:
                 key,
                 keyword,
             )
-
+    # 다음 수집 상세 페이지 넘어가기전 대기 코드 추가
+    _sleep_randomly("collection_next")
     return information_list or [NONE_DATA]
 
 
@@ -345,11 +350,6 @@ def get_reviews(driver: webdriver.Chrome, keyword: str) -> list[dict[str, str]]:
         cutoff_date,
         sm.get_nonnegative_int("review", "date_limit_months"),
     )
-    driver.get(
-        "https://pcmap.place.naver.com/restaurant/"
-        f"{keyword}/review/visitor?reviewSort=recent"
-    )
-    _sleep_for("review_page")
 
     try:
         WebDriverWait(driver, 5).until(
@@ -491,6 +491,8 @@ def get_reviews(driver: webdriver.Chrome, keyword: str) -> list[dict[str, str]]:
         # 수정 전 원문: save_review_json(keyword, temp_list)
         common_utils.save_review_json(keyword, pending_reviews)
     logging.info("리뷰 %s개 수집 완료: %s", len(review_list), keyword)
+    # 다음 수집 상세 페이지 넘어가기전 대기 코드 추가
+    _sleep_randomly("collection_next")
     return review_list
 
 
@@ -540,6 +542,8 @@ def get_reaction(driver: webdriver.Chrome, keyword: str) -> dict[str, list[str]]
     except Exception:
         logging.exception("반응 집계 수집 실패: %s", keyword)
 
+    # 다음 수집 상세 페이지 넘어가기전 대기 코드 추가
+    _sleep_randomly("collection_next")
     return reaction_data
 
 
@@ -584,10 +588,11 @@ def main(*, confirm_each_store: bool = True) -> None:
         try:
             driver = create_driver()
             keyword_dict: dict[str, Any] = {
-                "total_reaction": get_reaction(driver, keyword),
+                # 페이지 요청횟수 줄이기 위해 '"total_reaction": get_reaction(driver, keyword),' 순서 바꿈
                 "home": get_homes(driver, keyword),
                 "menu": get_menus(driver, keyword),
                 "information": get_informations(driver, keyword),
+                "total_reaction": get_reaction(driver, keyword),
                 "review": [],
             }
             common_utils.save_info_to_json([keyword_dict])
