@@ -1,2 +1,115 @@
-# luckyseven
+# Luckyseven
 
+네이버 플레이스의 업체 ID, 업체 정보, 메뉴, 리뷰와 반응 정보를 수집하고 JSON 및 MySQL에 저장하는 Python 프로젝트입니다. 저장된 리뷰와 업체 데이터를 바탕으로 통계를 확인할 수 있습니다.
+
+## 주요 기능
+
+- 검색어로 업체 ID를 수집하고 기존 ID 목록에 추가합니다.
+- 업체별 기본 정보, 메뉴, 상세 정보, 리뷰, 리뷰 반응을 수집합니다.
+- 수집 데이터를 JSON 파일과 MySQL 데이터베이스에 저장합니다.
+- MySQL에 저장된 업체·리뷰·반응 통계를 조회합니다.
+- 페이지 선택자와 수집 대기 시간을 설정 파일에서 관리합니다.
+
+## 실행 환경
+
+- Python 3.12 이상
+- Selenium을 실행할 수 있는 Google Chrome
+- MySQL 서버 및 데이터베이스 접속 정보 (DB 저장·통계 기능 사용 시)
+
+프로젝트 루트에서 의존성을 설치합니다.
+
+```powershell
+uv sync
+```
+
+`uv` 대신 `pip`을 사용하는 경우:
+
+```powershell
+py -3.12 -m pip install selenium pandas mysql-connector-python python-dotenv
+```
+
+`data/scraper.py`만 직접 실행한다면 `selenium` 패키지만 필요합니다. 전체 메뉴와 DB 기능을 사용하려면 프로젝트 의존성을 모두 설치하세요.
+
+## 실행 방법
+
+프로젝트 루트에서 실행합니다.
+
+```powershell
+py -3.12 main.py
+```
+
+초기 메뉴:
+
+1. **데이터 수집**: 수집 메뉴를 엽니다.
+2. **통계**: MySQL에 저장된 리뷰·업체·반응 통계를 조회합니다.
+3. **나가기**
+
+수집 메뉴:
+
+1. **매장 정보 수집**: 검색어로 업체 ID를 수집합니다.
+2. **리뷰 데이터 수집**: 저장된 업체 ID를 이용해 아직 수집되지 않은 업체 데이터를 수집합니다.
+3. **place ID 및 리뷰 데이터 모두 수집**: ID 수집 후 리뷰 데이터를 수집합니다.
+4. **모든 업장 데이터 수집**: 업체별 진행 확인 없이 계속 수집합니다.
+5. **상위 메뉴로 돌아가기**
+
+## 데이터와 데이터베이스
+
+프로그램은 실행 당시의 작업 폴더를 기준으로 파일을 저장하므로 프로젝트 루트에서 실행하는 것을 권장합니다.
+
+- 업체 ID: `scraper/place_id_list2.json`
+- 업체 정보: `scraper/store_info.json`
+- 리뷰 등 수집 JSON: `scraper/`
+- 실행 로그: 날짜별 `logs/YYYYMMDD/`
+
+로그와 수집 JSON은 프로젝트에서 공유·추적하는 데이터입니다. 로컬 환경 파일, 가상환경, Python 캐시 파일은 Git 추적에서 제외합니다.
+
+DB 기능을 사용하려면 프로젝트 루트에 `.env` 파일을 만들고 MySQL 접속 정보를 설정하세요. `.env`는 Git에서 제외됩니다.
+
+```dotenv
+host=localhost
+user=your_user
+password=your_password
+dbname=your_database
+```
+
+`main.py`의 수집 메뉴는 업체 ID와 업체별 수집 데이터를 DB에 반영하며, 통계 메뉴는 DB 접속이 필요합니다. DB 서버와 대상 데이터베이스가 준비되어 있어야 합니다.
+
+## 선택자 및 대기 시간 설정
+
+사이트의 HTML 구조가 바뀌면 [data/html_selectors.json](data/html_selectors.json)의 선택자와 대기 시간을 확인·수정합니다. 각 항목의 상세 설명과 HTML 예시는 [data/html_selectors.md](data/html_selectors.md)에 있습니다.
+
+| 설정 그룹 | 용도 |
+|---|---|
+| `home` | 업체명, 카테고리, 주소, 전화번호, 영업시간 |
+| `menu` | 메뉴 목록, 메뉴명, 설명, 가격 |
+| `review` | 리뷰 목록과 작성자, 평점, 본문, 날짜, 더보기 버튼 및 수집 기간 |
+| `information` | 업체 서비스 및 상세 정보 |
+| `reaction` | 업체 리뷰의 전체 반응 요약 |
+| `place_id` | 검색 결과 목록, 업체 ID 링크, 다음 페이지 |
+| `waits` | 페이지 이동·버튼 클릭 후의 고정 또는 무작위 대기 시간 |
+
+`waits`의 숫자 값은 초 단위 고정 대기 시간이며, `[최소, 최대]` 형식은 해당 범위에서 무작위로 대기합니다. 리뷰 수집 기간은 `review.date_limit_months`로 설정하며 기본값은 3개월입니다.
+
+선택자를 점검하거나 수정할 때:
+
+1. 대상 페이지를 열고 Chrome 개발자 도구(F12)의 **Elements** 탭에서 원하는 요소와 부모 요소를 확인합니다.
+2. 값이 자주 바뀌는 클래스보다 `id`, `aria-label`, `data-*`처럼 의미가 있고 안정적인 속성을 우선합니다.
+3. Console에서 CSS 선택자를 검사합니다. 예: `document.querySelectorAll("article.restaurant h2.name")`. XPath는 `$x("//button[@aria-label='다음 페이지']")`로 검사할 수 있습니다.
+4. JSON의 해당 설정을 수정한 뒤 여러 업체 결과에서 값이 올바르게 추출되는지 확인합니다.
+
+`html_selectors.json`은 JSON 형식이므로 `//`나 `#` 주석을 직접 작성할 수 없습니다. `place_id.next_button_xpath`만 XPath로 조회하고, 나머지 선택자는 CSS 선택자를 사용합니다. 검색 결과에서 업체 ID를 읽는 로직은 `data-nlog-params` 속성 안의 `place_id` 값을 사용하므로, 사이트 구조가 바뀌면 선택자뿐 아니라 ID 추출 방식도 확인해야 합니다.
+
+## GitHub에서 업데이트하기
+
+기존 저장소를 최신 상태로 갱신하고 작업을 공유할 때는 프로젝트 루트에서 실행합니다.
+
+```powershell
+git status
+git pull --rebase origin main
+git status
+git add <변경한 파일>
+git commit -m "변경 내용"
+git push origin main
+```
+
+push 전에 `git status`로 공유할 파일을 확인하세요. 특히 `.env` 같은 접속 정보 파일은 저장소에 올리지 마세요.
