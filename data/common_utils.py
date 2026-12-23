@@ -83,15 +83,44 @@ def save_json(data: Any, path: str | os.PathLike[str], file_name: str, append: b
     return full_path
 
 
-def get_place_id() -> list[str]:
-    """업체 ID 파일에서 공백을 제거한 유효한 업체 ID 목록을 읽습니다."""
+def get_place_records() -> dict[str, str | None]:
+    """기존 문자열 배열 또는 store/category 객체 배열에서 업체 정보를 읽습니다."""
     if not PLACE_ID_PATH.exists():
         logging.warning("업체 ID 파일이 없습니다: %s", PLACE_ID_PATH)
-        return []
+        return {}
 
-    ids = _load_json_list(PLACE_ID_PATH)
-    logging.info("업체 리스트 파일 불러오기 성공: %s개", len(ids))
-    return [str(place_id).strip() for place_id in ids if str(place_id).strip()]
+    records: dict[str, str | None] = {}
+    for item in _load_json_list(PLACE_ID_PATH):
+        if isinstance(item, dict):
+            place_id = item.get("store")
+            raw_category = item.get("category")
+        else:
+            place_id = item
+            raw_category = None
+
+        if place_id is None:
+            continue
+        place_id = str(place_id).strip()
+        if not place_id:
+            continue
+
+        category = (
+            str(raw_category).strip()
+            if raw_category is not None
+            else None
+        )
+        if category in {"", "미분류"}:
+            category = None
+        if place_id not in records or category is not None:
+            records[place_id] = category
+
+    logging.info("업체 리스트 파일 불러오기 성공: %s개", len(records))
+    return records
+
+
+def get_place_id() -> list[str]:
+    """업체 ID 파일에서 공백을 제거한 유효한 업체 ID 목록을 읽습니다."""
+    return list(get_place_records())
 
 
 def get_store_info() -> list[dict[str, Any]]:
@@ -127,24 +156,3 @@ def save_keyword_to_json(keyword_dict: list[dict[str, Any]]) -> None:
         return
 
     save_json(keyword_dict, DATA_DIR, STORE_INFO_PATH.name)
-
-
-def filter_new_keywords(keywords: list[str]) -> list[str]:
-    """이미 업체 정보 파일에 저장된 ID를 제외한 신규 업체 ID만 반환합니다."""
-    existing_data = _load_json_list(STORE_INFO_PATH)
-    collected_ids = {
-        str(item["home"]["place_id"])
-        for item in existing_data
-        if isinstance(item, dict)
-        and isinstance(item.get("home"), dict)
-        and item["home"].get("place_id")
-    }
-
-    new_keywords = [str(keyword) for keyword in keywords if str(keyword) not in collected_ids]
-    logging.info(
-        "전체 %s개 중 기수집 %s개 제외 -> %s개 수집 예정",
-        len(keywords),
-        len(keywords) - len(new_keywords),
-        len(new_keywords),
-    )
-    return new_keywords

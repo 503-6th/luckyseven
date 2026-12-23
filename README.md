@@ -4,7 +4,7 @@
 
 ## 주요 기능
 
-- 검색어로 업체 ID를 수집하고 기존 ID 목록에 추가합니다.
+- 검색어로 업체 ID와 카테고리를 수집해 DB에 중복 없이 등록하고 ID JSON 백업을 갱신합니다.
 - 업체별 기본 정보, 메뉴, 상세 정보, 리뷰, 리뷰 반응을 수집합니다.
 - 수집 데이터를 JSON 파일과 MySQL 데이터베이스에 저장합니다.
 - MySQL에 저장된 업체·리뷰·반응 통계를 조회합니다.
@@ -14,7 +14,7 @@
 
 - Python 3.12 이상
 - Selenium을 실행할 수 있는 Google Chrome
-- MySQL 서버 및 데이터베이스 접속 정보 (DB 저장·통계 기능 사용 시)
+- MySQL 서버 및 데이터베이스 접속 정보 (데이터 수집·저장 및 통계에 필요)
 
 프로젝트 루트에서 의존성을 설치합니다.
 
@@ -28,7 +28,7 @@ uv sync
 py -3.12 -m pip install selenium pandas mysql-connector-python python-dotenv
 ```
 
-`data/scraper.py`만 직접 실행한다면 `selenium` 패키지만 필요합니다. 전체 메뉴와 DB 기능을 사용하려면 프로젝트 의존성을 모두 설치하세요.
+`data/scraper.py`도 MySQL을 사용하므로 `selenium`, `mysql-connector-python`, `python-dotenv`가 필요합니다.
 
 ## 실행 방법
 
@@ -41,14 +41,15 @@ py -3.12 main.py
 초기 메뉴:
 
 1. **데이터 수집**: 수집 메뉴를 엽니다.
-2. **통계**: MySQL에 저장된 리뷰·업체·반응 통계를 조회합니다.
-3. **나가기**
+2. **백업 파일 만들기**: DB의 업체 ID와 카테고리를 `place_id_list2.json`에 저장합니다.
+3. **통계**: MySQL에 저장된 리뷰·업체·반응 통계와 카테고리별 업체 수를 조회합니다.
+4. **나가기**
 
 수집 메뉴:
 
-1. **매장 정보 수집**: 검색어로 업체 ID를 수집합니다.
-2. **리뷰 데이터 수집**: 저장된 업체 ID를 이용해 아직 수집되지 않은 업체 데이터를 수집합니다.
-3. **place ID 및 리뷰 데이터 모두 수집**: ID 수집 후 리뷰 데이터를 수집합니다.
+1. **매장 정보 수집**: 검색어로 업체 ID와 카테고리를 DB에 등록하고 ID JSON 백업을 갱신합니다.
+2. **리뷰 데이터 수집**: DB에서 완료되지 않은 업체를 조회해 수집합니다.
+3. **place ID 및 리뷰 데이터 모두 수집**: ID를 DB에 등록한 뒤 대기 업체를 수집합니다.
 4. **모든 업장 데이터 수집**: 업체별 진행 확인 없이 계속 수집합니다.
 5. **상위 메뉴로 돌아가기**
 
@@ -56,12 +57,14 @@ py -3.12 main.py
 
 프로그램은 실행 당시의 작업 폴더를 기준으로 파일을 저장하므로 프로젝트 루트에서 실행하는 것을 권장합니다.
 
-- 업체 ID: `scraper/place_id_list2.json`
+- 업체 ID·카테고리 백업: `scraper/place_id_list2.json` (`store`, `category` 객체 배열)
 - 업체 정보: `scraper/store_info.json`
 - 리뷰 등 수집 JSON: `scraper/`
 - 실행 로그: 날짜별 `logs/YYYYMMDD/`
 
-로그와 수집 JSON은 프로젝트에서 공유·추적하는 데이터입니다. 로컬 환경 파일, 가상환경, Python 캐시 파일은 Git 추적에서 제외합니다.
+MySQL은 수집 상태와 중복 검사의 기준 저장소이며, JSON은 백업으로 유지합니다. 최초 수집 실행 때 기존 업체 ID와 업체 정보를 DB로 한 번 이관하고, 이후 수집 여부는 DB에서 판별합니다. 수집 상태·이관 테이블은 자동 생성되고 지정된 업체 컬럼은 없을 때만 추가되므로 DB 계정에 `CREATE TABLE` 및 `ALTER TABLE` 권한이 필요합니다. 로그는 로컬에만 보관하며 Git 추적에서 제외합니다. 로컬 환경 파일, 가상환경, Python 캐시 파일도 Git 추적에서 제외합니다.
+
+[DB ERD 및 크롤링 데이터 흐름](data/crawler-db-erd.md)
 
 DB 기능을 사용하려면 프로젝트 루트에 `.env` 파일을 만들고 MySQL 접속 정보를 설정하세요. `.env`는 Git에서 제외됩니다.
 
@@ -85,7 +88,7 @@ dbname=your_database
 | `review` | 리뷰 목록과 작성자, 평점, 본문, 날짜, 더보기 버튼 및 수집 기간 |
 | `information` | 업체 서비스 및 상세 정보 |
 | `reaction` | 업체 리뷰의 전체 반응 요약 |
-| `place_id` | 검색 결과 목록, 업체 ID 링크, 다음 페이지 |
+| `place_id` | 검색 결과 목록, 업체 ID 링크·카테고리, 다음 페이지 |
 | `waits` | 페이지 이동·버튼 클릭 후의 고정 또는 무작위 대기 시간 |
 
 `waits`의 숫자 값은 초 단위 고정 대기 시간이며, `[최소, 최대]` 형식은 해당 범위에서 무작위로 대기합니다. 리뷰 수집 기간은 `review.date_limit_months`로 설정하며 기본값은 3개월입니다.
@@ -97,7 +100,7 @@ dbname=your_database
 3. Console에서 CSS 선택자를 검사합니다. 예: `document.querySelectorAll("article.restaurant h2.name")`. XPath는 `$x("//button[@aria-label='다음 페이지']")`로 검사할 수 있습니다.
 4. JSON의 해당 설정을 수정한 뒤 여러 업체 결과에서 값이 올바르게 추출되는지 확인합니다.
 
-`html_selectors.json`은 JSON 형식이므로 `//`나 `#` 주석을 직접 작성할 수 없습니다. `place_id.next_button_xpath`만 XPath로 조회하고, 나머지 선택자는 CSS 선택자를 사용합니다. 검색 결과에서 업체 ID를 읽는 로직은 `data-nlog-params` 속성 안의 `place_id` 값을 사용하므로, 사이트 구조가 바뀌면 선택자뿐 아니라 ID 추출 방식도 확인해야 합니다.
+`html_selectors.json`은 JSON 형식이므로 `//`나 `#` 주석을 직접 작성할 수 없습니다. `place_id.next_button_xpath`만 XPath로 조회하고, 나머지 선택자는 CSS 선택자를 사용합니다. 검색 결과에서 업체 ID를 읽는 로직은 `data-nlog-params` 속성 안의 `place_id`를, 카테고리는 결과 항목 내 별도 텍스트 요소를 사용합니다.
 
 ## GitHub에서 업데이트하기
 

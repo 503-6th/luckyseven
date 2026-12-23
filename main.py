@@ -3,8 +3,22 @@
 import logging
 
 from data import common_utils, scraper
-from data.database_writer import register_place_ids
+from data.database_writer import get_all_place_id_records, register_place_ids
 from data.summary_statistics import show_summary_statistics
+
+
+def create_backup_file() -> None:
+    """DB의 업체 ID와 카테고리를 place ID JSON 백업으로 저장합니다."""
+    place_records = get_all_place_id_records()
+    if not place_records:
+        logging.warning("DB에 업체 ID가 없어 JSON 백업 파일을 만들지 않았습니다.")
+        print("DB에 업체 ID가 없어 백업 파일을 만들지 않았습니다.")
+        return
+
+    if scraper.save_id_to_json(place_records):
+        print(f"백업 파일을 생성했습니다: {common_utils.PLACE_ID_PATH}")
+    else:
+        print("백업 파일 생성에 실패했습니다. 로그를 확인하세요.")
 
 
 def collect_place_ids() -> None:
@@ -12,9 +26,11 @@ def collect_place_ids() -> None:
     driver = scraper.create_driver()
     try:
         place_ids = scraper.get_id(driver, keyword)
-        scraper.save_id_to_json(place_ids, keyword)
         register_place_ids(place_ids)
-        logging.info("업체 ID 수집 및 저장 완료: %s", keyword)
+        if scraper.save_id_to_json(get_all_place_id_records(), keyword):
+            logging.info("업체 ID 수집 및 백업 완료: %s", keyword)
+        else:
+            logging.warning("업체 ID는 DB에 등록됐지만 백업에 실패했습니다: %s", keyword)
     finally:
         driver.quit()
 
@@ -51,23 +67,26 @@ def run_collection_menu() -> None:
 def run_menu() -> None:
     while True:
         print(
-            "\n=== 초기 메뉴 ===\n"
+            "\n=== Lucky Seven ===\n"
             "1. 데이터 수집\n"
-            "2. 통계\n"
-            "3. 나가기"
+            "2. 백업 파일 만들기\n"
+            "3. 통계\n"
+            "4. 나가기"
         )
         choice = input("메뉴 번호를 선택하세요: ").strip()
 
         if choice == "1":
             run_collection_menu()
         elif choice == "2":
-            show_summary_statistics()
+            create_backup_file()
         elif choice == "3":
+            show_summary_statistics()
+        elif choice == "4":
             logging.info("사용자가 프로그램을 종료했습니다.")
             print("프로그램을 종료합니다.")
             return
         else:
-            print("1부터 3까지의 번호를 입력하세요.")
+            print("1부터 4까지의 번호를 입력하세요.")
             logging.warning("잘못된 메뉴 선택: %s", choice)
 
 
