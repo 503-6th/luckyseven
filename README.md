@@ -116,3 +116,34 @@ git push origin main
 ```
 
 push 전에 `git status`로 공유할 파일을 확인하세요. 특히 `.env` 같은 접속 정보 파일은 저장소에 올리지 마세요.
+
+
+.gitignore 파일의 구성 리스트를 확인해주세요
+26.12.23 16:21 기준 상태 입니다.
+
+```shell
+*.env
+.venv/
+__pycache__/
+*.py[cod]
+logs/
+*.log
+*_log.txt
+scraper/
+```
+
+github pull & commit 과정에서 해당 파일이나 로그가 포함될경우 폴더가 너무 난잡해지니 해당부분 동기화 목록에서 제거해주세요
+
+제거 방법은 guide.md 에 작성해 두었습니다.
+
+따라하기 어려우실경우 llm에게 시키세요
+
+현재 동기화 제외목록은 다음과 같습니다.
+
+|폴더 목록 | 파일 목록 |
+|venv      | .env      |
+|log       |           |
+|scraper   |           |
+|--pycache |           |
+
+pyproject.toml 동기화 오류 시 guide.md의 project.toml 이메일 수정법 확인해주세요

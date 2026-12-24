@@ -8,3 +8,5 @@ logs/
 scraper/
 data/database_backup/
 data/reviews/
+pyproject.toml
+.vscode/
