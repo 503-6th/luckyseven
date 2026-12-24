@@ -1,10 +1,10 @@
 [project]
-name = "luckyseven"
+name = "github"
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
 authors = [
-    { name = "Kimmy0921", email = "common@example.com" }
+    { name = "권의찬", email = "dmlcks526@naver.com" }
 ]
 requires-python = ">=3.12"
 dependencies = [
@@ -15,8 +15,8 @@ dependencies = [
 ]
 
 [project.scripts]
-luckyseven = "luckyseven:main"
+github = "github:main"
 
 [build-system]
-requires = ["uv_build>=0.14.0,<0.15.0"]
+requires = ["uv_build>=0.12.13,<0.13.0"]
 build-backend = "uv_build"
