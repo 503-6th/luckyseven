@@ -146,21 +146,21 @@ class KcElectraMultiAspectClassifier(nn.Module):
 # ==========================================
 def load_db_config(env_file: str) -> Dict[str, Any]:
     load_dotenv(env_file)
-    raw_port = os.getenv("DB_PORT", "3306").strip() or "3306"
+    raw_port = os.getenv("dbport", "3306").strip() or "3306"
     try:
         port = int(raw_port)
     except ValueError as exc:
-        raise ValueError(f"DB_PORT 값이 정수가 아닙니다: {raw_port!r}") from exc
+        raise ValueError(f"dbport 값이 정수가 아닙니다: {raw_port!r}") from exc
 
     db_config: Dict[str, Any] = {
-        "host": os.getenv("DB_HOST", "").strip(),
+        "host": os.getenv("host", "").strip(),
         "port": port,
-        "user": os.getenv("DB_USER", "").strip(),
-        "password": os.getenv("DB_PASSWORD", ""),
-        "database": os.getenv("DB_NAME", "restaurant_db").strip(),
+        "user": os.getenv("user", "").strip(),
+        "password": os.getenv("password", ""),
+        "dbname": os.getenv("dbname", "restaurant_db").strip(),
     }
     if not db_config["host"] or not db_config["user"] or not db_config["database"]:
-        raise ValueError(f"{env_file} 파일에 DB_HOST, DB_USER, DB_NAME을 설정하세요.")
+        raise ValueError(f"{env_file} 파일에 host, user, dbname을 설정하세요.")
     return db_config
 
 
