@@ -6,3 +6,5 @@ logs/
 *.log
 *_log.txt
 scraper/
+data/database_backup/
+data/reviews/
