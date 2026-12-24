@@ -257,7 +257,7 @@ def main():
 
         # 지정된 시작 위치부터 전주 전체 동 자동 순회
         for idx, dong in enumerate(JEONJU_DONGS[start_idx:], start=start_idx + 1):
-            keyword = f"전주{dong} 술집" # 예: 전주{dong} 한식 음식점
+            keyword = f"전주{dong} 맛집" # 예: 전주{dong} 한식 음식점
             print(f"\n========== ({idx}/{len(JEONJU_DONGS)}) '{keyword}' 수집 시작 ==========")
 
             place_dict = get_id(driver, keyword)
