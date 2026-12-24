@@ -1,0 +1,22 @@
+[project]
+name = "github"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "권의찬", email = "dmlcks526@naver.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "mysql-connector-python>=26.10.0",
+    "pandas>=3.1.2",
+    "python-dotenv>=1.2.4",
+    "selenium>=4.55.0",
+]
+
+[project.scripts]
+github = "github:main"
+
+[build-system]
+requires = ["uv_build>=0.12.13,<0.13.0"]
+build-backend = "uv_build"
