@@ -157,10 +157,10 @@ def load_db_config(env_file: str) -> Dict[str, Any]:
         "port": port,
         "user": os.getenv("user", "").strip(),
         "password": os.getenv("password", ""),
-        "database": os.getenv("database", "restaurant_db").strip(),
+        "dbname": os.getenv("dbname", "restaurant_db").strip(),
     }
     if not db_config["host"] or not db_config["user"] or not db_config["database"]:
-        raise ValueError(f"{env_file} 파일에 host, user, database를 설정하세요.")
+        raise ValueError(f"{env_file} 파일에 host, user, dbname을 설정하세요.")
     return db_config
 
 
