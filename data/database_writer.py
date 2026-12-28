@@ -55,6 +55,7 @@ def ensure_restaurant_columns(cursor: Any) -> None:
 
 
 def _ensure_collection_tables(cursor: Any) -> None:
+    """업체 수집 상태와 레거시 JSON 이관 여부를 기록할 테이블을 준비합니다."""
     cursor.execute(
         f"""
         CREATE TABLE IF NOT EXISTS {COLLECTION_STATE_TABLE} (
@@ -81,6 +82,7 @@ def _ensure_collection_tables(cursor: Any) -> None:
 def _set_collection_status(
     cursor: Any, place_id: str, status: CollectionStatus
 ) -> None:
+    """업체 수집 상태를 추가하거나 갱신하고 마지막 변경 시각을 업데이트합니다."""
     cursor.execute(
         f"""
         INSERT INTO {COLLECTION_STATE_TABLE} (place_id, status)

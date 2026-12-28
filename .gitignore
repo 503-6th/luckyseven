@@ -6,6 +6,8 @@ logs/
 *.log
 *_log.txt
 scraper/
+pyproject.toml
+workspace/
 data/database_backup/
 data/reviews/
 pyproject.toml

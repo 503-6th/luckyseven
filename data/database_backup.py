@@ -77,6 +77,7 @@ KOREAN_WEEKDAYS = (
 
 
 def _json_default(value: Any) -> Any:
+    """DB의 날짜·시간, Decimal, bytes 값을 JSON 직렬화 가능한 값으로 변환합니다."""
     if isinstance(value, (date, datetime, time)):
         return value.isoformat()
     if isinstance(value, timedelta):
@@ -89,6 +90,7 @@ def _json_default(value: Any) -> Any:
 
 
 def _write_json_atomically(path: Path, data: Any) -> None:
+    """임시 파일에 JSON을 기록한 뒤 교체해 불완전한 백업 파일 생성을 방지합니다."""
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary_path = path.with_name(path.name + ".tmp")
     try:
@@ -102,6 +104,7 @@ def _write_json_atomically(path: Path, data: Any) -> None:
 
 
 def _write_table_backup(cursor: Any, table_name: str, output_dir: Path) -> int:
+    """기본 키 순서로 테이블 전체를 나누어 읽어 JSON으로 저장하고 행 수를 반환합니다."""
     if re.fullmatch(r"[A-Za-z0-9_]+", table_name) is None:
         raise ValueError(f"백업할 수 없는 DB 테이블 이름입니다: {table_name}")
 
@@ -148,6 +151,7 @@ def _write_table_backup(cursor: Any, table_name: str, output_dir: Path) -> int:
 
 
 def _write_place_id_backup(cursor: Any, data_dir: Path) -> int:
+    """업체 ID와 카테고리를 store/category 객체 목록으로 저장하고 업체 수를 반환합니다."""
     cursor.execute(PLACE_ID_BACKUP_QUERY)
     output_path = data_dir / "place_id_list2.json"
     temporary_path = output_path.with_name(output_path.name + ".tmp")
@@ -183,6 +187,7 @@ def _write_place_id_backup(cursor: Any, data_dir: Path) -> int:
 
 
 def _review_date_text(value: Any) -> str:
+    """DB 리뷰 날짜를 요일을 포함한 한글 문자열로 바꾸고 결측값은 표식으로 반환합니다."""
     if value is None:
         return NONE_DATA
     if isinstance(value, datetime):
@@ -194,6 +199,7 @@ def _review_date_text(value: Any) -> str:
 
 
 def _review_json_record(row: dict[str, Any]) -> dict[str, str]:
+    """DB 리뷰 행을 기존 리뷰 JSON 파일과 호환되는 필드 및 문자열 형식으로 변환합니다."""
     rating = row["rating"]
     if rating is None:
         rating_text = NONE_DATA
@@ -210,6 +216,7 @@ def _review_json_record(row: dict[str, Any]) -> dict[str, str]:
 
 
 def _write_review_backups(cursor: Any, data_dir: Path) -> tuple[int, int]:
+    """리뷰를 업체별 JSON 파일로 나누어 저장하고 리뷰 수와 파일 수를 반환합니다."""
     reviews_dir = data_dir / "reviews"
     reviews_dir.mkdir(parents=True, exist_ok=True)
     cursor.execute(REVIEWS_BACKUP_QUERY)

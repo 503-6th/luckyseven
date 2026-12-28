@@ -100,7 +100,7 @@ git config filter.hide-email.clean "sed 's/email = \".*\"/email = \"common@examp
 git config filter.hide-email.smudge "sed 's/email = \"common@example.com\"/email = \"my.email@domain.com\"/'"
 ```
 
-
-git stash
-git pull
-git stash pop
+db 서버 접속 구문
+```bash
+mysql -u {user} -p -h {host}
+```
