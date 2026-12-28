@@ -43,7 +43,8 @@ def run_collection_menu() -> None:
             "2. 리뷰 데이터 수집\n"
             "3. place ID 및 리뷰 데이터 모두 수집\n"
             "4. 모든 업장 데이터 수집 (업체별 확인 없이 계속)\n"
-            "5. 상위 메뉴로 돌아가기"
+            "5. 수집한 업장 데이터 갱신"
+            "6. 상위 메뉴로 돌아가기"
         )
         choice = input("수집 메뉴 번호를 선택하세요: ").strip()
 
@@ -58,6 +59,11 @@ def run_collection_menu() -> None:
             collect_place_ids()
             scraper.main(confirm_each_store=False)
         elif choice == "5":
+            for place_id in get_all_place_ids():
+                set_collection_status(place_id, "pending")
+
+            scraper.main(confirm_each_store=False)
+        elif choice == "6":
             return
         else:
             print("1부터 5까지의 번호를 입력하세요.")

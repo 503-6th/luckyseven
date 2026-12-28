@@ -341,7 +341,6 @@ def get_homes(driver: webdriver.Chrome, keyword: str) -> dict[str, str]:
     driver.get(f"https://pcmap.place.naver.com/restaurant/{keyword}/home")
     _sleep_for("home_page")
 
-    # 수정 전 원문: selector = "span.xlx7Q" (연락처 선택자를 포함한 필드 선택자 하드코딩)
     for key in ("name", "category", "address", "phone"):
         try:
             home[key] = _element_text(driver, "home", key)
@@ -631,7 +630,6 @@ def get_reaction(driver: webdriver.Chrome, keyword: str) -> dict[str, list[str]]
     )
     _sleep_for("review_page")
 
-    # 수정 전 원문: "a.KAbpU", "span.sP19k", "span.CUoLy" 등의 선택자를 직접 사용
     try:
         while True:
             more_button = WebDriverWait(driver, 3).until(
