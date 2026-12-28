@@ -43,7 +43,7 @@ def run_collection_menu() -> None:
             "2. 리뷰 데이터 수집\n"
             "3. place ID 및 리뷰 데이터 모두 수집\n"
             "4. 모든 업장 데이터 수집 (업체별 확인 없이 계속)\n"
-            "5. 수집한 업장 데이터 갱신"
+            "5. 수집한 업장 데이터 갱신\n"
             "6. 상위 메뉴로 돌아가기"
         )
         choice = input("수집 메뉴 번호를 선택하세요: ").strip()
@@ -66,7 +66,7 @@ def run_collection_menu() -> None:
         elif choice == "6":
             return
         else:
-            print("1부터 5까지의 번호를 입력하세요.")
+            print("1부터 6까지의 번호를 입력하세요.")
             logging.warning("잘못된 메뉴 선택: %s", choice)
 
 
