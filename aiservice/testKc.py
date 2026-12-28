@@ -21,7 +21,7 @@ ID2LABEL_MAP = {
 }
 TARGET_COLS = list(LABEL2ID_MAP.keys())
 
-class KoElectraMultiAspectClassifier(nn.Module):
+class KcElectraMultiAspectClassifier(nn.Module):
     def __init__(self, model_name, num_classes_map, dropout_rate=0.2):
         super().__init__()
         self.config = ElectraConfig.from_pretrained(model_name)
@@ -38,7 +38,7 @@ class KoElectraMultiAspectClassifier(nn.Module):
         return {col: self.heads[col](cls_output) for col in self.heads.keys()}
 
 tokenizer = AutoTokenizer.from_pretrained(SAVE_DIR)
-model = KoElectraMultiAspectClassifier(MODEL_NAME, NUM_CLASSES_MAP).to(device)
+model = KcElectraMultiAspectClassifier(MODEL_NAME, NUM_CLASSES_MAP).to(device)
 model.load_state_dict(torch.load(os.path.join(SAVE_DIR, "best_model.pt"), map_location=device))
 model.eval()
 
