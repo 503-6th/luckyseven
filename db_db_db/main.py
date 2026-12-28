@@ -51,6 +51,7 @@ EXPECTED_COLUMNS = {
         "restaurant_id": "INT NOT NULL AUTO_INCREMENT",
         "name": "VARCHAR(100) NOT NULL",
         "category": "TEXT NULL",
+        "working_time": "TEXT NULL",
         "address": "VARCHAR(255) NULL",
         "price_range": "VARCHAR(50) NULL",
         "place_id": "VARCHAR(100) NULL",
@@ -116,6 +117,7 @@ CREATE_TABLES = [
         restaurant_id INT NOT NULL AUTO_INCREMENT,
         name VARCHAR(100) NOT NULL,
         category TEXT NULL,
+        working_time TEXT NULL,
         address VARCHAR(255) NULL,
         price_range VARCHAR(50) NULL,
         place_id VARCHAR(100) NULL,
@@ -729,6 +731,7 @@ try:
         address = clean_text(home.get("address"))
         phone = clean_text(home.get("phone"))
         category = clean_text(home.get("category"))
+        working_time = clean_text(home.get("working_time"))
 
         if not name:
             print("식당 이름이 없어 건너뜁니다.")
@@ -769,6 +772,7 @@ try:
                 UPDATE restaurants
                 SET name = %s,
                     category = %s,
+                    working_time = COALESCE(%s, working_time),
                     address = %s,
                     phone = %s,
                     place_id = COALESCE(place_id, %s)
@@ -776,6 +780,7 @@ try:
             """, (
                 name,
                 category,
+                working_time,
                 address,
                 phone,
                 place_id,
@@ -786,11 +791,12 @@ try:
 
             cursor.execute("""
                 INSERT INTO restaurants
-                (name,category, address, phone, place_id)
-                VALUES (%s, %s, %s, %s, %s)
+                (name,category, working_time, address, phone, place_id)
+                VALUES (%s, %s, %s, %s, %s, %s)
             """, (
                 name,
                 category,
+                working_time,
                 address,
                 phone,
                 place_id
@@ -1218,6 +1224,7 @@ try:
             "place_id": restaurant["place_id"],
             "name": restaurant["name"],
             "category": restaurant["category"],
+            "working_time": restaurant["working_time"],
             "address": restaurant["address"],
             "phone": restaurant["phone"],
             "price_range": restaurant["price_range"],
@@ -1270,3 +1277,4 @@ finally:
     conn.close()
 
     print("\nMySQL 연결 종료")
+
