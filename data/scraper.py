@@ -25,6 +25,7 @@ if __package__:
         register_place_ids,
         save_restaurant_to_db,
         set_collection_status,
+        is_working_time_text,
     )
     from .review_database import get_existing_review_keys, review_key
     from .selector_manager import SelectorManager
@@ -38,6 +39,7 @@ else:
         register_place_ids,
         save_restaurant_to_db,
         set_collection_status,
+        is_working_time_text,
     )
     from review_database import get_existing_review_keys, review_key
     from selector_manager import SelectorManager
@@ -343,7 +345,14 @@ def get_homes(driver: webdriver.Chrome, keyword: str) -> dict[str, str]:
 
     for key in ("name", "category", "address", "phone"):
         try:
-            home[key] = _element_text(driver, "home", key)
+            value = _element_text(driver, "home", key)
+            if key == "category" and is_working_time_text(value):
+                logging.warning(
+                    "업체 분류에 영업시간 텍스트가 반환되어 제외합니다: %s",
+                    keyword,
+                )
+                continue
+            home[key] = value
         except Exception:
             logging.warning("%s 정보 수집 실패: %s", key, keyword, exc_info=True)
 
