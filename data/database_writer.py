@@ -12,6 +12,10 @@ else:
 
 
 NONE_DATA = "NoneData"
+WORKING_TIME_TEXT_PATTERN = re.compile(
+    r"(?:[0-9]{1,2}:[0-9]{2}\s*[-~]\s*[0-9]{1,2}:[0-9]{2}"
+    r"|영업|라스트\s*오더|브레이크\s*타임|휴무|접기)"
+)
 CollectionStatus = Literal["pending", "in_progress", "completed", "failed"]
 COLLECTION_STATE_TABLE = "restaurant_collection_state"
 MIGRATION_TABLE = "collection_migrations"
@@ -105,9 +109,14 @@ def _clean_text(value: Any) -> str | None:
 def _clean_category(value: Any) -> str | None:
     """분류 미확인 표시는 제외하고 실제 업체 분류만 반환합니다."""
     category = _clean_text(value)
-    if category in {"", "미분류"}:
+    if category in {"", "미분류"} or is_working_time_text(category or ""):
         return None
     return category
+
+
+def is_working_time_text(value: str) -> bool:
+    """영업시간 특유의 표현이 포함된 텍스트인지 확인합니다."""
+    return WORKING_TIME_TEXT_PATTERN.search(value) is not None
 
 
 def _clean_price(value: Any) -> int | None:
@@ -472,7 +481,11 @@ def _upsert_restaurant(cursor: Any, home: dict[str, Any]) -> int:
     existing = None
     if place_id:
         cursor.execute(
-            "SELECT restaurant_id FROM restaurants WHERE place_id = %s",
+            """
+            SELECT restaurant_id, category
+            FROM restaurants
+            WHERE place_id = %s
+            """,
             (place_id,),
         )
         existing = cursor.fetchone()
@@ -480,7 +493,7 @@ def _upsert_restaurant(cursor: Any, home: dict[str, Any]) -> int:
     if existing is None:
         cursor.execute(
             """
-            SELECT restaurant_id
+            SELECT restaurant_id, category
             FROM restaurants
             WHERE name = %s AND address <=> %s
             LIMIT 1
@@ -491,11 +504,12 @@ def _upsert_restaurant(cursor: Any, home: dict[str, Any]) -> int:
 
     if existing:
         restaurant_id = existing["restaurant_id"]
+        existing_category = _clean_category(existing.get("category"))
         cursor.execute(
             """
             UPDATE restaurants
             SET name = %s,
-                category = COALESCE(%s, category),
+                category = COALESCE(%s, %s),
                 working_time = %s,
                 address = %s,
                 phone = %s,
@@ -505,6 +519,7 @@ def _upsert_restaurant(cursor: Any, home: dict[str, Any]) -> int:
             (
                 name,
                 category,
+                existing_category,
                 working_time,
                 address,
                 phone,

@@ -45,6 +45,8 @@ div[data-testid="restaurant"] a[aria-label]
 | `working_time` | 영업시간 텍스트를 읽습니다. 토글을 연 뒤 조회합니다. | `div.opening-hours`, `[data-testid='business-hours']` |
 | `time_toggle` | 영업시간을 펼치는 클릭 가능한 버튼/요소를 찾습니다. 현재 설정은 `working_time`과 같으므로, 페이지에서 별도의 펼치기 버튼을 확인했다면 그 버튼의 선택자로 바꾸세요. | `button[aria-expanded]`, `button[aria-label='영업시간 더보기']` |
 
+분류 선택자가 영업시간 표현이나 시간 범위를 반환하면 해당 텍스트는 분류값으로 저장하지 않습니다.
+
 예를 들어 영업시간이 접힌 구조라면 버튼과 결과 영역은 서로 다른 선택자일 수 있습니다.
 
 ```html
