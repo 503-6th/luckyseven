@@ -18,9 +18,12 @@ from data.database_connection import connect_database
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 MASKING_DATA_PATH = PROJECT_ROOT / "workspace" / "masking_review_data.json"
 OUTPUT_PATH = PROJECT_ROOT / "workspace" / "masked_review_samples.json"
+BLACKLIST_PATH = PROJECT_ROOT / "blacklist.json"
 CATEGORIES = ("맛", "가성비", "위생", "서비스", "인원", "분위기")
 # Set an integer to use it as the fixed quota; None prompts at runtime.
 SAMPLE_COUNT_PER_CATEGORY: int | None = None
+# Add manually identified review IDs here when they are not in blacklist.json.
+MANUAL_EXCLUDED_REVIEW_IDS: set[int] = set()
 
 TAGGED_REVIEW_IDS_QUERY = """
     SELECT DISTINCT
@@ -88,8 +91,10 @@ def load_keyword_categories(path: Path) -> dict[str, str]:
 def build_candidate_pools(
     rows: list[dict[str, Any]],
     keyword_categories: dict[str, str],
+    excluded_review_ids: set[int] | None = None,
 ) -> dict[str, dict[int, set[str]]]:
     """Deduplicate review IDs within each category while retaining matching tags."""
+    excluded_review_ids = excluded_review_ids or set()
     pools: dict[str, dict[int, set[str]]] = {
         category: {} for category in CATEGORIES
     }
@@ -97,10 +102,37 @@ def build_candidate_pools(
         keyword = row["reaction_keyword"]
         review_id = row["review_id"]
         category = keyword_categories.get(keyword)
-        if category is None or review_id is None:
+        if (
+            category is None
+            or review_id is None
+            or review_id in excluded_review_ids
+        ):
             continue
         pools[category].setdefault(review_id, set()).add(keyword)
     return pools
+
+
+def load_blacklisted_review_ids(path: Path) -> set[int]:
+    """Read review IDs from the samples array of a masked-sample JSON file."""
+    with path.open(encoding="utf-8") as input_file:
+        data = json.load(input_file)
+    if not isinstance(data, dict):
+        raise ValueError("blacklist.json 최상위 값은 객체여야 합니다.")
+    samples = data.get("samples")
+    if not isinstance(samples, list):
+        raise ValueError("blacklist.json에 samples 배열이 필요합니다.")
+
+    review_ids: set[int] = set()
+    for index, sample in enumerate(samples):
+        if not isinstance(sample, dict):
+            raise ValueError(f"blacklist.json samples[{index}]는 객체여야 합니다.")
+        review_id = sample.get("review_id")
+        if isinstance(review_id, bool) or not isinstance(review_id, int):
+            raise ValueError(
+                f"blacklist.json samples[{index}].review_id는 정수여야 합니다."
+            )
+        review_ids.add(review_id)
+    return review_ids
 
 
 def calculate_quota_bounds(
@@ -300,9 +332,12 @@ def generate_masked_review_samples(
     output_path: Path = OUTPUT_PATH,
     sample_count_per_category: int | None = None,
     prompt_for_count: bool = False,
+    blacklist_path: Path = BLACKLIST_PATH,
 ) -> Path:
     """Query tagged reviews, sample an equal quota, and save it as JSON."""
     keyword_categories = load_keyword_categories(mask_path)
+    blacklisted_review_ids = load_blacklisted_review_ids(blacklist_path)
+    excluded_review_ids = blacklisted_review_ids | MANUAL_EXCLUDED_REVIEW_IDS
     placeholders = ", ".join(["%s"] * len(keyword_categories))
     connection = connect_database()
     try:
@@ -314,7 +349,17 @@ def generate_masked_review_samples(
                 tuple(keyword_categories),
             )
             candidate_rows: list[dict[str, Any]] = cursor.fetchall()
-            pools = build_candidate_pools(candidate_rows, keyword_categories)
+            candidate_review_ids = {
+                row["review_id"]
+                for row in candidate_rows
+                if row["review_id"] is not None
+            }
+            excluded_candidate_ids = candidate_review_ids & excluded_review_ids
+            pools = build_candidate_pools(
+                candidate_rows,
+                keyword_categories,
+                excluded_review_ids,
+            )
             connection.rollback()
 
             minimum, maximum = calculate_quota_bounds(pools)
@@ -325,6 +370,7 @@ def generate_masked_review_samples(
             print("category별 고유 DB 리뷰 후보:")
             for category in CATEGORIES:
                 print(f"  {category}: {len(pools[category])}건")
+            print(f"blacklist 및 수동 제외 리뷰: {len(excluded_candidate_ids)}건")
             print(f"선택 가능한 category별 추출량: {minimum}~{maximum}건")
 
             requested_count = sample_count_per_category
@@ -397,6 +443,7 @@ def generate_masked_review_samples(
             "minimum": minimum,
             "maximum": maximum,
         },
+        "excluded_review_count": len(excluded_candidate_ids),
         "available_review_count_by_category": available_counts,
         "samples": samples,
     }

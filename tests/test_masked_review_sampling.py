@@ -1,10 +1,14 @@
+import json
 import random
+import tempfile
 import unittest
+from pathlib import Path
 
 from aiservice.sample_masked_reviews import (
     CATEGORIES,
     build_candidate_pools,
     calculate_quota_bounds,
+    load_blacklisted_review_ids,
     select_balanced_candidates,
 )
 
@@ -136,6 +140,47 @@ class MaskedReviewSamplingTests(unittest.TestCase):
             pools[CATEGORIES[0]][17],
             {"맛 키워드 A", "맛 키워드 B"},
         )
+
+    def test_blacklist_review_ids_are_loaded_from_samples_layout(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            blacklist_path = Path(temp_dir) / "blacklist.json"
+            blacklist_path.write_text(
+                json.dumps(
+                    {
+                        "sampling_rule": "blacklist",
+                        "samples": [
+                            {"category": CATEGORIES[0], "review_id": 17},
+                            {"category": CATEGORIES[1], "review_id": 17},
+                            {"category": CATEGORIES[2], "review_id": 18},
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+            blacklisted_ids = load_blacklisted_review_ids(blacklist_path)
+
+        self.assertEqual(blacklisted_ids, {17, 18})
+
+    def test_blacklist_excludes_ids_from_every_category(self) -> None:
+        keyword_categories = {
+            "맛 키워드": CATEGORIES[0],
+            "가성비 키워드": CATEGORIES[1],
+        }
+        rows = [
+            {"reaction_keyword": "맛 키워드", "review_id": 17},
+            {"reaction_keyword": "가성비 키워드", "review_id": 17},
+            {"reaction_keyword": "맛 키워드", "review_id": 18},
+        ]
+
+        pools = build_candidate_pools(
+            rows,
+            keyword_categories,
+            excluded_review_ids={17},
+        )
+
+        self.assertEqual(pools[CATEGORIES[0]], {18: {"맛 키워드"}})
+        self.assertEqual(pools[CATEGORIES[1]], {})
 
     def test_empty_category_pool_fails_instead_of_returning_unbalanced_data(self) -> None:
         pools = {category: {} for category in CATEGORIES}

@@ -35,18 +35,24 @@ py -3.12 -m pip install selenium pandas mysql-connector-python python-dotenv
 프로젝트 루트에서 실행합니다.
 
 ```powershell
-py -3.12 main.py
+.\.venv\Scripts\python.exe main.py
 ```
 
 초기 메뉴:
 
 1. **데이터 수집**: 수집 메뉴를 엽니다.
 2. **백업 파일 만들기**: DB의 모든 테이블 데이터를 `scraper/database_backup/`에 저장하고, 업체별 전체 리뷰를 `scraper/reviews/`에 JSON으로 내보냅니다. 업체 ID·카테고리 백업도 갱신합니다.
-3. **통계**: MySQL에 저장된 리뷰·업체·반응 통계와 카테고리별 업체 수를 조회합니다.
-4. **반응별 리뷰 통계 JSON 생성**: `review_reactions` 기준으로 키워드별 리뷰 수·업체 수·평균 평점을 `scraper/reaction_statistics.json`에, `review_id`, `place_id`, `rating`, `review_date`, `review_text`만 포함한 상세 리뷰를 `scraper/reaction_reviews_by_keyword.json`에 저장합니다. 두 파일 모두 reaction 키워드 문자열 오름차순이며 상세 파일의 `reaction_keyword`와 `review_count` 집계도 유지됩니다.
-5. **나가기**
+3. **통계 및 샘플링**: 통계·샘플링 하위 메뉴를 엽니다.
+4. **나가기**
 
-마스킹 반응 키워드와 매칭되는 DB 리뷰를 균등 추출하려면 프로젝트 루트에서 실행합니다. 스크립트가 category별 고유 후보 수와 중복 ID 제약을 고려한 선택 가능 범위를 보여주고 추출량을 묻습니다. 기본값은 기존 GCD 기준입니다.
+통계 및 샘플링 메뉴:
+
+1. **수집 데이터 종합 통계**: MySQL의 리뷰·업체·반응 통계와 카테고리별 업체 수를 조회합니다.
+2. **반응별 리뷰 통계 JSON 생성**: `review_reactions` 기준으로 키워드별 리뷰 수·업체 수·평균 평점을 `scraper/reaction_statistics.json`에, `reaction_keyword`, `review_count`, `reviews` 구조의 상세 리뷰를 `scraper/reaction_reviews_by_keyword.json`에 저장합니다. 각 리뷰에는 `review_id`, `place_id`, `rating`, `review_date`, `review_text`만 포함합니다.
+3. **마스킹 리뷰 균등 샘플링**: category별 동일 건수의 실제 DB 리뷰를 중복 없이 `workspace/masked_review_samples.json`에 저장합니다.
+4. **메인 메뉴로 돌아가기**
+
+마스킹 리뷰 샘플링은 메뉴에서 실행하거나 프로젝트 루트에서 아래 명령으로 직접 실행할 수 있습니다. 스크립트가 category별 고유 후보 수와 중복 ID 제약을 고려한 선택 가능 범위를 보여주고 추출량을 묻습니다. 기본값은 기존 GCD 기준입니다.
 
 ```powershell
 .\.venv\Scripts\python.exe -m aiservice.sample_masked_reviews
@@ -54,6 +60,7 @@ py -3.12 main.py
 
 입력은 `workspace/masking_review_data.json`, 출력은 `workspace/masked_review_samples.json`입니다. 기존 `.env` DB 접속 설정을 사용하며, 하나의 리뷰 ID가 여러 category에 중복 선택되지 않도록 합니다.
 코드의 `SAMPLE_COUNT_PER_CATEGORY`를 정수로 지정하면 매 실행 시 해당 건수를 사용하고, `None`이면 실행 중 입력받습니다.
+프로젝트 루트의 `blacklist.json`은 샘플 JSON과 같은 구조로 관리하며, `samples` 배열에 넣은 리뷰의 `review_id`는 category와 관계없이 제외됩니다. JSON에 넣기 어려운 ID는 `aiservice/sample_masked_reviews.py`의 `MANUAL_EXCLUDED_REVIEW_IDS`에 추가할 수 있습니다. 루트 파일이라 Git에서 추적할 수 있습니다.
 
 수집 메뉴:
 
@@ -61,7 +68,8 @@ py -3.12 main.py
 2. **리뷰 데이터 수집**: DB에서 완료되지 않은 업체를 조회해 수집합니다.
 3. **place ID 및 리뷰 데이터 모두 수집**: ID를 DB에 등록한 뒤 대기 업체를 수집합니다.
 4. **모든 업장 데이터 수집**: 업체별 진행 확인 없이 계속 수집합니다.
-5. **상위 메뉴로 돌아가기**
+5. **수집한 업장 데이터 갱신**: 업체별 수집 상태를 초기화하고 다시 수집합니다.
+6. **상위 메뉴로 돌아가기**
 
 ## 데이터와 데이터베이스
 
