@@ -50,10 +50,7 @@ class ReactionStatisticsTests(unittest.TestCase):
             {
                 "reaction_keyword": "친절해요",
                 "review_id": 12,
-                "restaurant_id": 4,
                 "place_id": "place-4",
-                "restaurant_name": "식당 B",
-                "reviewer_name": "작성자",
                 "rating": 4.5,
                 "review_date": date(2026, 1, 2),
                 "review_text": "직원이 친절해요.",
@@ -61,10 +58,7 @@ class ReactionStatisticsTests(unittest.TestCase):
             {
                 "reaction_keyword": "맛있어요",
                 "review_id": 10,
-                "restaurant_id": 4,
                 "place_id": "place-4",
-                "restaurant_name": "식당 B",
-                "reviewer_name": "작성자",
                 "rating": 5.0,
                 "review_date": date(2026, 1, 1),
                 "review_text": "맛있어요.",
@@ -72,10 +66,7 @@ class ReactionStatisticsTests(unittest.TestCase):
             {
                 "reaction_keyword": "맛있어요",
                 "review_id": 11,
-                "restaurant_id": 5,
                 "place_id": "place-5",
-                "restaurant_name": "식당 A",
-                "reviewer_name": None,
                 "rating": None,
                 "review_date": None,
                 "review_text": "또 방문할게요.",
@@ -83,10 +74,7 @@ class ReactionStatisticsTests(unittest.TestCase):
             {
                 "reaction_keyword": "주차하기 편해요",
                 "review_id": None,
-                "restaurant_id": None,
                 "place_id": None,
-                "restaurant_name": None,
-                "reviewer_name": None,
                 "rating": None,
                 "review_date": None,
                 "review_text": None,
@@ -118,6 +106,10 @@ class ReactionStatisticsTests(unittest.TestCase):
         self.assertEqual(statistics[0]["restaurant_count"], 2)
         self.assertEqual(statistics[0]["average_rating"], 5.0)
         self.assertEqual(reviews[0]["reviews"][0]["rating"], 5.0)
+        self.assertEqual(
+            set(reviews[0]["reviews"][0]),
+            {"review_id", "place_id", "rating", "review_date", "review_text"},
+        )
         self.assertEqual(
             reviews[0]["reviews"][0]["review_date"],
             "2026-01-01",

@@ -12,10 +12,7 @@ REACTION_REVIEW_QUERY = """
     SELECT
         reaction_types.reaction_name AS reaction_keyword,
         reviews.review_id,
-        restaurants.restaurant_id,
         restaurants.place_id,
-        restaurants.name AS restaurant_name,
-        reviews.reviewer_name,
         reviews.rating,
         reviews.review_date,
         reviews.review_text
@@ -28,7 +25,7 @@ REACTION_REVIEW_QUERY = """
         ON restaurants.restaurant_id = reviews.restaurant_id
     ORDER BY
         reaction_types.reaction_name ASC,
-        restaurants.restaurant_id ASC,
+        restaurants.place_id ASC,
         reviews.review_id ASC
 """
 
@@ -44,10 +41,7 @@ def _review_record(row: dict[str, Any]) -> dict[str, Any]:
     rating = row["rating"]
     return {
         "review_id": row["review_id"],
-        "restaurant_id": row["restaurant_id"],
         "place_id": row["place_id"],
-        "restaurant_name": row["restaurant_name"],
-        "reviewer_name": row["reviewer_name"],
         "rating": float(rating) if rating is not None else None,
         "review_date": review_date,
         "review_text": row["review_text"],
@@ -69,7 +63,7 @@ def get_reaction_report() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
 
     statistics_by_keyword: dict[str, dict[str, Any]] = {}
     reviews_by_keyword: dict[str, dict[str, Any]] = {}
-    restaurant_ids_by_keyword: dict[str, set[int]] = {}
+    place_ids_by_keyword: dict[str, set[str]] = {}
     rating_totals: dict[str, float] = {}
     rating_counts: dict[str, int] = {}
 
@@ -87,7 +81,7 @@ def get_reaction_report() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
                 "review_count": 0,
                 "reviews": [],
             }
-            restaurant_ids_by_keyword[keyword] = set()
+            place_ids_by_keyword[keyword] = set()
             rating_totals[keyword] = 0.0
             rating_counts[keyword] = 0
 
@@ -99,13 +93,14 @@ def get_reaction_report() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
         reviews_by_keyword[keyword]["reviews"].append(review)
         statistic["review_count"] += 1
         reviews_by_keyword[keyword]["review_count"] += 1
-        restaurant_ids_by_keyword[keyword].add(row["restaurant_id"])
+        if row["place_id"] is not None:
+            place_ids_by_keyword[keyword].add(row["place_id"])
         if review["rating"] is not None:
             rating_totals[keyword] += review["rating"]
             rating_counts[keyword] += 1
 
     for keyword, statistic in statistics_by_keyword.items():
-        statistic["restaurant_count"] = len(restaurant_ids_by_keyword[keyword])
+        statistic["restaurant_count"] = len(place_ids_by_keyword[keyword])
         if rating_counts[keyword]:
             statistic["average_rating"] = round(
                 rating_totals[keyword] / rating_counts[keyword],
