@@ -77,6 +77,16 @@ dbname=your_database
 
 `main.py`의 수집 메뉴는 업체 ID와 업체별 수집 데이터를 DB에 반영하며, 통계 메뉴는 DB 접속이 필요합니다. DB 서버와 대상 데이터베이스가 준비되어 있어야 합니다.
 
+## 맛집 리포트 보드
+
+프로젝트 루트에서 리포트 서버를 실행합니다.
+
+```powershell
+.\.venv\Scripts\python.exe -m data.report_api
+```
+
+브라우저에서 `http://127.0.0.1:8000/`을 열면 `data/boards/board_fin/`의 리포트가 표시됩니다. 리포트 API는 기존 DB 연결 모듈을 사용하므로 프로젝트 루트의 `.env` 설정을 따릅니다. DB 접속 정보는 브라우저로 전달하지 않으며, 서버는 보드 파일과 `/api/report/restaurants` API만 제공합니다.
+
 ## 선택자 및 대기 시간 설정
 
 사이트의 HTML 구조가 바뀌면 [data/html_selectors.json](data/html_selectors.json)의 선택자와 대기 시간을 확인·수정합니다. 각 항목의 상세 설명과 HTML 예시는 [data/html_selectors.md](data/html_selectors.md)에 있습니다.
