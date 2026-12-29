@@ -46,6 +46,15 @@ py -3.12 main.py
 4. **반응별 리뷰 통계 JSON 생성**: `review_reactions` 기준으로 키워드별 리뷰 수·업체 수·평균 평점을 `scraper/reaction_statistics.json`에, `review_id`, `place_id`, `rating`, `review_date`, `review_text`만 포함한 상세 리뷰를 `scraper/reaction_reviews_by_keyword.json`에 저장합니다. 두 파일 모두 reaction 키워드 문자열 오름차순이며 상세 파일의 `reaction_keyword`와 `review_count` 집계도 유지됩니다.
 5. **나가기**
 
+마스킹 반응 키워드와 매칭되는 DB 리뷰를 균등 추출하려면 프로젝트 루트에서 실행합니다. 스크립트가 category별 고유 후보 수와 중복 ID 제약을 고려한 선택 가능 범위를 보여주고 추출량을 묻습니다. 기본값은 기존 GCD 기준입니다.
+
+```powershell
+.\.venv\Scripts\python.exe -m aiservice.sample_masked_reviews
+```
+
+입력은 `workspace/masking_review_data.json`, 출력은 `workspace/masked_review_samples.json`입니다. 기존 `.env` DB 접속 설정을 사용하며, 하나의 리뷰 ID가 여러 category에 중복 선택되지 않도록 합니다.
+코드의 `SAMPLE_COUNT_PER_CATEGORY`를 정수로 지정하면 매 실행 시 해당 건수를 사용하고, `None`이면 실행 중 입력받습니다.
+
 수집 메뉴:
 
 1. **매장 정보 수집**: 검색어로 업체 ID와 카테고리를 DB에 등록하고 ID JSON 백업을 갱신합니다.
