@@ -62,6 +62,50 @@ CREATE TABLE IF NOT EXISTS {PREDICTIONS_TABLE} (
 ) CHARACTER SET utf8mb4
 """
 
+MODIFIER_RE = re.compile(
+    r"[\U0001F3FB-\U0001F3FF\u200D\uFE0E\uFE0F\u20E3\u0300-\u036F]+"
+)
+NEW_EMOJI_ZWJ_SEQ_RE = re.compile(
+    r"[\U0001F000-\U0001FAFF\u2600-\u27BF][\U0001F3FB-\U0001F3FF\uFE0F]*"
+    r"(?:\u200D[\U0001FA70-\U0001FAFF\U0001F979\u2194\u2195\u2640\u2642][\uFE0F]*)+"
+)
+NEW_EMOJI_RE = re.compile(
+    r"[\U0001FA70-\U0001FAFF\U0001F979\U0001F90C-\U0001F90F\U0001F9E1]+"
+)
+ALL_EMOJI_ZWJ_RE = re.compile(
+    r"[\U0001F000-\U0001FAFF\u2600-\u27BF][\U0001F3FB-\U0001F3FF\uFE0F]*"
+    r"(?:\u200D[\U0001F000-\U0001FAFF\u2194\u2195\u2600-\u27BF][\uFE0F]*)+"
+)
+ALL_EMOJI_RE = re.compile(
+    r"[\U0001F1E6-\U0001F1FF\U0001F300-\U0001FAFF\U0001F000-\U0001F0FF"
+    r"\u2600-\u27BF\u2300-\u23FF\u2B00-\u2BFF]+"
+)
+MULTI_SPACE_RE = re.compile(r"[ \t]+")
+PUNCT_SPACE_RE = re.compile(r"\s+([.,!?~])")
+
+
+def clean_review_text(text: str, mode: str = "new_only") -> str:
+    """KcELECTRA 토크나이징 전 신형 이모지(또는 전체 이모지)를 제거합니다."""
+    if not isinstance(text, str):
+        return ""
+    if mode == "new_only":
+        s = NEW_EMOJI_ZWJ_SEQ_RE.sub(" ", text)
+        s = NEW_EMOJI_RE.sub(" ", s)
+        s = MODIFIER_RE.sub("", s)
+    elif mode == "all_emoji":
+        s = ALL_EMOJI_ZWJ_RE.sub(" ", text)
+        s = ALL_EMOJI_RE.sub(" ", s)
+        s = MODIFIER_RE.sub("", s)
+    else:
+        raise ValueError(f"Unknown mode: {mode}")
+
+    lines = [
+        PUNCT_SPACE_RE.sub(r"\1", MULTI_SPACE_RE.sub(" ", line).strip())
+        for line in s.splitlines()
+    ]
+    cleaned = "\n".join(lines).strip()
+    return cleaned if cleaned else text.strip()
+
 
 # ==========================================
 # 유틸리티 함수
@@ -160,7 +204,7 @@ def load_db_config(env_file: str) -> Dict[str, Any]:
         "database": os.getenv("dbname", "restaurant_db").strip(),
     }
     if not db_config["host"] or not db_config["user"] or not db_config["database"]:
-        raise ValueError(f"{env_file} 파일에 host, user, dbname을 설정하세요.")
+        raise ValueError(f"{env_file} 파일에 host, user, dbname를 설정하세요.")
     return db_config
 
 
@@ -764,7 +808,7 @@ def main() -> None:
         for start in tqdm(range(0, len(reviews), args.batch_size), desc="Analyzing reviews"):
             batch_recs = reviews[start : start + args.batch_size]
             enc = tokenizer(
-                [r["text"] for r in batch_recs],
+                [clean_review_text(r["text"]) for r in batch_recs],
                 truncation=True,
                 padding="max_length",
                 max_length=args.max_len,
