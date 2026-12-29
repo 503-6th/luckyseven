@@ -5,9 +5,9 @@
 #         KcELECTRA 모델(./kcelectra-base-v2022)로 6개 속성을 일괄 추론하고,
 #         결과를 review_predictions 테이블에 UPSERT 및 JSON/CSV로 저장합니다.
 # - 필요 패키지: pip install numpy pandas tqdm transformers torch pymysql python-dotenv
-# 50행 테스트 실행 python 03_analyze_reviews_db.py --limit 50
-# 특정 매장만 분석 python 03_analyze_reviews_db.py --place-id 12345678
-# 전체 분석 python 03_analyze_reviews_db.py --batch-size 32
+# 50행 테스트 실행 python 02_analyze_reviews_db.py --limit 50
+# 특정 매장만 분석 python 02_analyze_reviews_db.py --place-id 12345678
+# 전체 분석 python 02_analyze_reviews_db.py --batch-size 32
 # ============================================================================
 
 import argparse
