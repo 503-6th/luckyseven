@@ -5,6 +5,7 @@ import logging
 from data import common_utils, scraper
 from data.database_backup import create_database_backup
 from data.database_writer import get_all_place_id_records, register_place_ids
+from data.reaction_statistics import write_reaction_statistics_json
 from data.summary_statistics import show_summary_statistics
 
 
@@ -19,6 +20,12 @@ def create_backup_file() -> None:
     )
     print(f"테이블 백업: {common_utils.DATA_DIR / 'database_backup'}")
     print(f"리뷰 백업: {common_utils.DATA_DIR / 'reviews'}")
+
+
+def create_reaction_statistics_file() -> None:
+    statistics_path, reviews_path = write_reaction_statistics_json()
+    print(f"반응별 통계 JSON 생성 완료: {statistics_path}")
+    print(f"반응별 리뷰 상세 JSON 생성 완료: {reviews_path}")
 
 
 def collect_place_ids() -> None:
@@ -77,7 +84,8 @@ def run_menu() -> None:
             "1. 데이터 수집\n"
             "2. 백업 파일 만들기\n"
             "3. 통계\n"
-            "4. 나가기"
+            "4. 반응별 리뷰 통계 JSON 생성\n"
+            "5. 나가기"
         )
         choice = input("메뉴 번호를 선택하세요: ").strip()
 
@@ -88,11 +96,13 @@ def run_menu() -> None:
         elif choice == "3":
             show_summary_statistics()
         elif choice == "4":
+            create_reaction_statistics_file()
+        elif choice == "5":
             logging.info("사용자가 프로그램을 종료했습니다.")
             print("프로그램을 종료합니다.")
             return
         else:
-            print("1부터 4까지의 번호를 입력하세요.")
+            print("1부터 5까지의 번호를 입력하세요.")
             logging.warning("잘못된 메뉴 선택: %s", choice)
 
 

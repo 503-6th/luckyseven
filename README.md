@@ -43,7 +43,8 @@ py -3.12 main.py
 1. **데이터 수집**: 수집 메뉴를 엽니다.
 2. **백업 파일 만들기**: DB의 모든 테이블 데이터를 `scraper/database_backup/`에 저장하고, 업체별 전체 리뷰를 `scraper/reviews/`에 JSON으로 내보냅니다. 업체 ID·카테고리 백업도 갱신합니다.
 3. **통계**: MySQL에 저장된 리뷰·업체·반응 통계와 카테고리별 업체 수를 조회합니다.
-4. **나가기**
+4. **반응별 리뷰 통계 JSON 생성**: `review_reactions` 기준으로 키워드별 리뷰 수·업체 수·평균 평점을 `scraper/reaction_statistics.json`에, 상세 리뷰를 `scraper/reaction_reviews_by_keyword.json`에 저장합니다. 두 파일 모두 reaction 키워드 문자열 오름차순입니다.
+5. **나가기**
 
 수집 메뉴:
 
