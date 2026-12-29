@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Report Page</title>
+  <link rel="stylesheet" href="board_fin.css" />
+</head>
+<body>
+  <div class="window-frame">
+    <!-- [구역 0] 윈도우 탭 & 헤더 -->
+    <div class="window-topbar">
+      <div class="window-dots" aria-hidden="true">
+        <span></span><span></span><span></span>
+      </div>
+      <div class="window-tab">리포트</div>
+    </div>
+    <header class="app-header">맛집 분석 및 추천 리포트</header>
+
+    <!-- [구역 1] 상단 3열 필터 바 -->
+    <section class="filter-bar" aria-label="검색 조건 필터">
+      <div class="filter-field">
+        <label for="headcount-select">인원구성</label>
+        <div class="filter-inline">
+            <select id="headcount-select">
+                <option value="2-4인" selected>2-4인</option>
+                <option value="1인">1인 혼밥</option>
+                <option value="5인+">5인 이상 단체</option>
+            </select>
+            <span class="filter-hint">구성원수 선택</span>
+        </div>
+      </div>
+
+      <div class="filter-field">
+        <label for="preference-select">식당 카테고리</label>
+        <select id="preference-select">
+          <option value="전체" selected>전체 카테고리</option>
+        </select>
+      </div>
+
+      <div class="filter-field">
+        <label for="keyword-input">키워드입력</label>
+        <input id="keyword-input" type="text" placeholder="키워드를 입력하세요 (예: 매콤한, 데이트)" />
+      </div>
+
+      <button type="button" class="btn-apply" id="filter-apply-btn">적용</button>
+    </section>
+
+    <!-- [메인 2단 워크스페이스] -->
+    <main class="workspace">
+      <!-- [구역 2] 좌측: 카테고리/이미지/액션 + 계단식 식당 피드 -->
+      <section class="panel-card left-panel" aria-label="식당 추천 목록">
+        <div class="left-toolbar">
+          <!-- [구역 2-1a] 카테고리 칩 -->
+          <div>
+            <h2 class="toolbar-title">카테고리</h2>
+            <div class="category-chips" id="category-chips"></div>
+          </div>
+
+          <!-- [구역 2-1b] 예시 이미지 캐러셀 -->
+          <div class="carousel-box">
+            <h2 class="toolbar-title">예시 이미지</h2>
+            <div class="carousel-thumbs" id="carousel-thumbs"></div>
+            <div class="carousel-dots" id="carousel-dots"></div>
+          </div>
+
+          <!-- [구역 2-1c] 공유하기 / 투표하기 -->
+          <div class="action-stack">
+            <button type="button" class="action-btn" id="share-btn">공유하기</button>
+            <button type="button" class="action-btn" id="vote-btn">투표하기</button>
+          </div>
+        </div>
+
+        <!-- [구역 2-2] 식당 정보 피드 (계단식 카드) -->
+        <div class="feed-list" id="feed-list"></div>
+      </section>
+
+      <!-- [구역 3] 우측: KPI 4종 + 리뷰 요약 + 메타 바 + 지도 -->
+      <aside class="right-panel" aria-label="리뷰 분석 및 지도">
+        <div class="analytics-top">
+          <!-- [구역 3-1a] 4 KPI 카드 -->
+          <div class="kpi-grid" id="kpi-grid"></div>
+
+          <!-- [구역 3-1b] 유사 업종 리뷰 분석 요약 -->
+          <section class="summary-card">
+            <h2 class="toolbar-title summary-title">유사 업종 리뷰 분석 요약</h2>
+            <div class="summary-grid">
+              <div class="summary-rows" id="summary-rows"></div>
+              <!-- TODO: Chart.js / ECharts / SVG 차트 마운트 위치 -->
+              <div class="chart-slot" id="summary-chart-slot">차트 영역 (바/도넛 그래프)</div>
+            </div>
+          </section>
+        </div>
+
+        <!-- [구역 3-2] 평균 가격대 | 추천 인원 | 상위 리뷰 키워드 4 -->
+        <section class="meta-strip" id="meta-strip"></section>
+
+        <!-- [구역 3-3] 지도 / 동선 영역 -->
+        <section class="map-card">
+          <!-- TODO: Kakao / Naver / Google Maps SDK로 교체 -->
+          <div class="map-canvas" id="map-canvas">
+            <div class="map-toolbar">
+              <span id="map-title">선택 매장 동선 지도</span>
+              <span id="map-zoom-label">100%</span>
+            </div>
+            <div class="map-route-placeholder" id="map-route-info">
+              추천 동선 데이터는 DB 연동 후 표시됩니다.
+            </div>
+          </div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <script src="board_fin.js" defer></script>
+</body>
+</html>
