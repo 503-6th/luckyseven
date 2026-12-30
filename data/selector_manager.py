@@ -1,3 +1,7 @@
+"""Load and validate scraper selectors and wait-time settings.
+크롤러의 선택자와 대기 시간 설정을 읽고 검증합니다.
+"""
+
 import json
 import math
 from pathlib import Path

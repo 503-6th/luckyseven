@@ -1,4 +1,6 @@
-"""Export collected reviews grouped by their reaction keywords."""
+"""Export collected reviews grouped by their reaction keywords.
+수집된 리뷰를 반응 키워드별로 묶어 내보냅니다.
+"""
 
 from datetime import date, datetime
 from pathlib import Path

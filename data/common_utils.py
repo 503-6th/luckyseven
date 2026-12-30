@@ -1,3 +1,7 @@
+"""Provide shared paths, logging, and JSON helpers for the application.
+프로그램에서 공통으로 사용하는 경로, 로깅 및 JSON 기능을 제공합니다.
+"""
+
 import json
 import logging
 import os

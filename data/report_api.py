@@ -1,4 +1,6 @@
-"""Serve the restaurant report and its read-only MySQL API with Flask."""
+"""Serve the restaurant report and its read-only MySQL API with Flask.
+Flask로 업체 리포트와 읽기 전용 MySQL API를 제공합니다.
+"""
 
 import json
 import logging

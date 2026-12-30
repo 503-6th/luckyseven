@@ -1,4 +1,6 @@
-"""Shared MySQL connection setup for the collection application."""
+"""Shared MySQL connection setup for the collection application.
+데이터 수집 프로그램에서 공통으로 사용하는 MySQL 연결을 설정합니다.
+"""
 
 import os
 
