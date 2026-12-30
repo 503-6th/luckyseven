@@ -1,6 +1,7 @@
 # 전체 리뷰 30건 이상인 식당을 대상으로, MySQL DB(restaurants, reviews, review_predictions)를 조회해
 # 속성별 유효 리뷰('알 수 없음' 제외 및 최소 확신도 충족)의 긍정 비율에 대한 윌슨 95% 신뢰구간 하한(wilson_n)을 계산하고,
-# 결과를 MySQL restaurants_prediction 테이블에 UPSERT하는 코드
+# 인원수 태그가 모두 미통과인 매장(유효 인원 언급 1건 이상)에는 '기본' 태그 1개를 보정 부여한 뒤
+# 결과를 MySQL restaurants_predictions 테이블에 UPSERT하는 코드
 
 import math
 import os
@@ -20,7 +21,7 @@ from dotenv import load_dotenv
 # ============================================================
 DEFAULT_ENV_FILE = ".env"
 PREDICTIONS_TABLE = "review_predictions"
-RESTAURANTS_PREDICTION_TABLE = "restaurants_prediction"
+RESTAURANTS_PREDICTIONS_TABLE = "restaurants_predictions"
 
 # 필요 시 로컬 CSV 백업도 유지 (False로 바꾸면 DB에만 저장)
 SAVE_LOCAL_CSV = True
@@ -28,29 +29,37 @@ OUT_LONG_CSV = Path("restaurant_tags_long.csv")
 OUT_SUMMARY_CSV = Path("restaurant_tags_summary.csv")
 
 MIN_TOTAL_REVIEWS = 30
-Z_95 = 1.959963984540054  # 95% 신뢰수준 상수
+MIN_PARTY_FALLBACK_CNT = 2  # 기본 인원수 보정 시 우선 적용할 최소 언급 건수
+Z_95 = 1.959963984540054    # 95% 신뢰수준 상수
 
 
 @dataclass(frozen=True)
 class TagRule:
     tag: str          # 최종 출력 태그명
     attr: str         # 컬럼 접두사 ({attr}_label, {attr}_conf)
-    pos_label: str    # 긍정으로 볼 라벨
+    pos_label: str    # 긍정(또는 해당 유형)으로 볼 라벨
     conf_min: float   # 유효 리뷰로 인정할 최소 신뢰도
     w_min: float      # 1축(품질): Wilson(k, n) 최소 하한 -> 일반(호평) 통과 기준
     vr_min: float     # 2축(현저성): 유효 비중(n/N) 최소 기준 -> 대표(강점) 추가 기준
 
 
 TAG_RULES = [
-    TagRule(tag="맛",          attr="맛",    pos_label="긍정", conf_min=0.7, w_min=0.96, vr_min=0.85),
-    TagRule(tag="서비스",      attr="서비스", pos_label="긍정", conf_min=0.7, w_min=0.88, vr_min=0.15),
-    TagRule(tag="위생",        attr="위생",  pos_label="긍정", conf_min=0.7, w_min=0.85, vr_min=0.10),
-    TagRule(tag="가성비",      attr="가성비", pos_label="긍정", conf_min=0.7, w_min=0.85, vr_min=0.10),
-    TagRule(tag="분위기-조용", attr="분위기", pos_label="조용", conf_min=0.0, w_min=0.75, vr_min=0.02),
+    # 기존 속성 (맛 / 서비스 / 위생 / 가성비 / 분위기)
+    TagRule(tag="맛",          attr="맛",    pos_label="긍정",            conf_min=0.7, w_min=0.96, vr_min=0.85),
+    TagRule(tag="서비스",      attr="서비스", pos_label="긍정",            conf_min=0.7, w_min=0.88, vr_min=0.15),
+    TagRule(tag="위생",        attr="위생",  pos_label="긍정",            conf_min=0.7, w_min=0.85, vr_min=0.10),
+    TagRule(tag="가성비",      attr="가성비", pos_label="긍정",            conf_min=0.7, w_min=0.85, vr_min=0.10),
+    TagRule(tag="분위기-조용", attr="분위기", pos_label="조용",            conf_min=0.0, w_min=0.75, vr_min=0.02),
+
+    # 인원수 속성 (상위 10~20% 커트라인 & Wilson 하한 보정 반영)
+    TagRule(tag="인원-혼밥",   attr="인원",  pos_label="1인(혼밥)",        conf_min=0.0, w_min=0.05, vr_min=0.15),
+    TagRule(tag="인원-2인",    attr="인원",  pos_label="2인(연인)",        conf_min=0.0, w_min=0.30, vr_min=0.15),
+    TagRule(tag="인원-가족",   attr="인원",  pos_label="3~4인(가족)",      conf_min=0.0, w_min=0.60, vr_min=0.20),
+    TagRule(tag="인원-단체",   attr="인원",  pos_label="5인 이상(동호회)", conf_min=0.0, w_min=0.25, vr_min=0.15),
 ]
 
-CREATE_RESTAURANTS_PREDICTION_TABLE_SQL = f"""
-CREATE TABLE IF NOT EXISTS {RESTAURANTS_PREDICTION_TABLE} (
+CREATE_RESTAURANTS_PREDICTIONS_TABLE_SQL = f"""
+CREATE TABLE IF NOT EXISTS {RESTAURANTS_PREDICTIONS_TABLE} (
     place_id VARCHAR(64) NOT NULL,
     tag VARCHAR(50) NOT NULL,
     rank_in_tag INT NULL,
@@ -115,11 +124,11 @@ def connect_mysql(db_config: Dict[str, Any]) -> pymysql.connections.Connection:
     )
 
 
-def ensure_restaurants_prediction_table(db_config: Dict[str, Any]) -> None:
+def ensure_restaurants_predictions_table(db_config: Dict[str, Any]) -> None:
     conn = connect_mysql(db_config)
     try:
         with conn.cursor() as cursor:
-            cursor.execute(CREATE_RESTAURANTS_PREDICTION_TABLE_SQL)
+            cursor.execute(CREATE_RESTAURANTS_PREDICTIONS_TABLE_SQL)
         conn.commit()
     finally:
         conn.close()
@@ -130,7 +139,7 @@ def load_predictions_from_mysql(db_config: Dict[str, Any]) -> pd.DataFrame:
         SELECT
             rp.review_id,
             COALESCE(NULLIF(TRIM(s.place_id), ''), CAST(s.restaurant_id AS CHAR)) AS place_id,
-            s.name AS restaurant_name,
+            COALESCE(NULLIF(TRIM(s.name), ''), CONCAT('이름없음_', s.restaurant_id)) AS restaurant_name,
             s.category,
             rp.taste_label AS `맛_label`,
             rp.value_label AS `가성비_label`,
@@ -165,11 +174,14 @@ def load_predictions_from_mysql(db_config: Dict[str, Any]) -> pd.DataFrame:
     return df
 
 
-def save_restaurants_prediction_to_mysql(
+def save_restaurants_predictions_to_mysql(
     db_config: Dict[str, Any],
     long_df: pd.DataFrame,
     batch_size: int = 500,
 ) -> int:
+    # MySQL 컬럼명 대소문자 비구분 충돌 방지를 위해 wilson_N -> wilson_total로 매핑
+    df_to_save = long_df.rename(columns={"wilson_N": "wilson_total"})
+
     cols = [
         "place_id", "tag", "rank_in_tag", "tier", "pass_general", "pass_strong",
         "restaurant_name", "category",
@@ -183,14 +195,14 @@ def save_restaurants_prediction_to_mysql(
         f"{c} = VALUES({c})" for c in cols if c not in ("place_id", "tag")
     )
     sql = f"""
-        INSERT INTO {RESTAURANTS_PREDICTION_TABLE} ({", ".join(cols)})
+        INSERT INTO {RESTAURANTS_PREDICTIONS_TABLE} ({", ".join(cols)})
         VALUES ({placeholders})
         ON DUPLICATE KEY UPDATE
             {update_clause}
     """
 
     rows: List[tuple] = []
-    for rec in long_df[cols].itertuples(index=False, name=None):
+    for rec in df_to_save[cols].itertuples(index=False, name=None):
         cleaned = []
         for col_name, val in zip(cols, rec):
             if pd.isna(val):
@@ -257,18 +269,21 @@ def validate_input(df: pd.DataFrame, rules: list[TagRule]) -> None:
     print(f"  - 전체 리뷰 수: {len(df):,}건 | 전체 매장 수: {df['place_id'].nunique():,}곳")
     print(f"  - 중복 review_id: {dup_cnt}건 | category 결측: {int(df['category'].isna().sum()):,}건")
 
+    checked_attrs = set()
     for r in rules:
         lc, cc = f"{r.attr}_label", f"{r.attr}_conf"
-        assert df[lc].notna().all(), f"{lc} 결측치 존재"
-        assert df[cc].notna().all(), f"{cc} 결측치 존재"
-        c_min, c_max = float(df[cc].min()), float(df[cc].max())
-        assert 0.0 <= c_min and c_max <= 1.0, f"{cc} 범위 이탈: [{c_min}, {c_max}]"
+        if r.attr not in checked_attrs:
+            assert df[lc].notna().all(), f"{lc} 결측치 존재"
+            assert df[cc].notna().all(), f"{cc} 결측치 존재"
+            c_min, c_max = float(df[cc].min()), float(df[cc].max())
+            assert 0.0 <= c_min and c_max <= 1.0, f"{cc} 범위 이탈: [{c_min}, {c_max}]"
+            checked_attrs.add(r.attr)
         labels = sorted(df[lc].unique().tolist())
         assert r.pos_label in labels, f"{lc}에 '{r.pos_label}' 라벨 없음: {labels}"
 
 
 # ============================================================
-# 5. 2축·2단계 집계
+# 5. 2축·2단계 집계 및 기본 인원수 보정
 # ============================================================
 def aggregate_tags(
     df: pd.DataFrame,
@@ -315,13 +330,13 @@ def aggregate_tags(
         g["valid_ratio"] = g["valid_cnt"] / g["total_reviews"]  # n / N (현저성)
         g["pos_ratio"] = np.where(
             g["valid_cnt"] > 0, g["pos_cnt"] / g["valid_cnt"], 0.0
-        )  # k / n (유효 내 긍정률)
+        )  # k / n (유효 내 비율)
         g["pos_share_all"] = g["pos_cnt"] / g["total_reviews"]  # k / N = (n/N) * (k/n)
 
         g["wilson_n"] = [
             wilson_lower(k, n) for k, n in zip(g["pos_cnt"], g["valid_cnt"])
         ]  # 1축: 품질 점수
-        g["wilson_total"] = [
+        g["wilson_N"] = [
             wilson_lower(k, N) for k, N in zip(g["pos_cnt"], g["total_reviews"])
         ]  # 정렬(랭킹) 점수
 
@@ -335,7 +350,7 @@ def aggregate_tags(
         # 통과 매장 내 Wilson(k, N) 순 랭킹 (동점은 wilson_n, valid_cnt 순)
         g["rank_in_tag"] = pd.NA
         passed_idx = g[g["pass_general"]].sort_values(
-            ["wilson_total", "wilson_n", "valid_cnt"], ascending=False
+            ["wilson_N", "wilson_n", "valid_cnt"], ascending=False
         ).index
         g.loc[passed_idx, "rank_in_tag"] = np.arange(1, len(passed_idx) + 1)
         g["rank_in_tag"] = g["rank_in_tag"].astype("Int64")
@@ -347,10 +362,71 @@ def aggregate_tags(
         "place_id", "restaurant_name", "category",
         "pos_cnt", "neg_or_other_cnt", "valid_cnt", "total_reviews",
         "valid_ratio", "pos_ratio", "pos_share_all",
-        "wilson_n", "wilson_total",
+        "wilson_n", "wilson_N",
         "conf_min", "w_min", "vr_min",
     ]
     return pd.concat(frames, ignore_index=True)[cols]
+
+
+def compute_party_priors(
+    df: pd.DataFrame,
+    party_rules: List[TagRule],
+) -> Dict[str, float]:
+    """전체 유효 인원 언급 분포('알 수 없음' 제외)에서 태그별 기준 비중 계산."""
+    attr = party_rules[0].attr
+    valid_series = df.loc[df[f"{attr}_label"] != "알 수 없음", f"{attr}_label"]
+    total_valid = len(valid_series)
+    if total_valid == 0:
+        return {r.tag: 1.0 / len(party_rules) for r in party_rules}
+    counts = valid_series.value_counts()
+    return {r.tag: float(counts.get(r.pos_label, 0)) / total_valid for r in party_rules}
+
+
+def ensure_min_one_party_tag(
+    long_df: pd.DataFrame,
+    priors: Dict[str, float],
+    min_fallback_cnt: int = MIN_PARTY_FALLBACK_CNT,
+) -> pd.DataFrame:
+    """인원 태그가 모두 미통과이고 valid_cnt가 1 이상인 매장에 '기본' 태그 1개 보정 부여."""
+    out = long_df.copy()
+    party_tags = list(priors.keys())
+    party_df = out[out["tag"].isin(party_tags)]
+
+    passed_places = set(party_df.loc[party_df["pass_general"], "place_id"])
+    target_places = party_df.loc[
+        (~party_df["place_id"].isin(passed_places)) & (party_df["valid_cnt"] > 0),
+        "place_id",
+    ].unique()
+    if len(target_places) == 0:
+        return out
+
+    fb = party_df[
+        party_df["place_id"].isin(target_places) & (party_df["pos_cnt"] > 0)
+    ].copy()
+    if fb.empty:
+        return out
+
+    fb["prior"] = fb["tag"].map(priors)
+    fb["enough_cnt"] = (fb["pos_cnt"] >= min_fallback_cnt).astype(int)
+    fb["wilson_lift"] = np.where(
+        (fb["enough_cnt"] == 1) & (fb["prior"] > 0),
+        fb["wilson_n"] / fb["prior"],
+        0.0,
+    )
+
+    # 정렬 우선순위: (1) pos_cnt>=min_fallback_cnt -> (2) wilson_n/prior -> (3) pos_cnt -> (4) wilson_n -> (5) prior
+    best_idx = (
+        fb.sort_values(
+            ["place_id", "enough_cnt", "wilson_lift", "pos_cnt", "wilson_n", "prior"],
+            ascending=[True, False, False, False, False, False],
+        )
+        .groupby("place_id", as_index=False)
+        .head(1)
+        .index
+    )
+
+    out.loc[best_idx, "tier"] = "기본"
+    return out
 
 
 # ============================================================
@@ -363,8 +439,8 @@ def validate_results(long_df: pd.DataFrame, rules: list[TagRule]) -> None:
     assert ((long_df["valid_ratio"] >= 0) & (long_df["valid_ratio"] <= 1)).all()
     assert ((long_df["pos_ratio"] >= 0) & (long_df["pos_ratio"] <= 1)).all()
     assert ((long_df["wilson_n"] >= 0) & (long_df["wilson_n"] <= 1)).all()
-    assert ((long_df["wilson_total"] >= 0) & (long_df["wilson_total"] <= 1)).all()
-    assert (long_df["wilson_total"] <= long_df["wilson_n"] + 1e-12).all(), "wilson_total > wilson_n"
+    assert ((long_df["wilson_N"] >= 0) & (long_df["wilson_N"] <= 1)).all()
+    assert (long_df["wilson_N"] <= long_df["wilson_n"] + 1e-12).all(), "wilson_N > wilson_n"
 
     nz = long_df["valid_cnt"] > 0
     assert np.allclose(
@@ -376,11 +452,25 @@ def validate_results(long_df: pd.DataFrame, rules: list[TagRule]) -> None:
     assert (long_df.loc[long_df["tier"] == "대표", "pass_general"]).all()
     assert (long_df.loc[long_df["tier"] == "대표", "valid_ratio"] >= long_df.loc[long_df["tier"] == "대표", "vr_min"]).all()
     assert (long_df.loc[long_df["tier"] == "일반", "valid_ratio"] < long_df.loc[long_df["tier"] == "일반", "vr_min"]).all()
+    assert (~long_df.loc[long_df["tier"] == "기본", "pass_general"]).all()
+    assert (long_df.loc[long_df["tier"] == "기본", "pos_cnt"] > 0).all()
     assert (long_df.loc[long_df["tier"] == "미통과", "wilson_n"] < long_df.loc[long_df["tier"] == "미통과", "w_min"]).all()
     assert long_df.loc[long_df["pass_general"], "rank_in_tag"].notna().all()
     assert long_df.loc[~long_df["pass_general"], "rank_in_tag"].isna().all()
 
+    party_tags = [r.tag for r in rules if r.attr == "인원"]
+    if party_tags:
+        p_df = long_df[long_df["tag"].isin(party_tags)]
+        valid_places = set(p_df.loc[p_df["pos_cnt"] > 0, "place_id"])
+        tagged_places = set(p_df.loc[p_df["tier"].isin(["대표", "일반", "기본"]), "place_id"])
+        assert valid_places.issubset(tagged_places), "인원 태그 누락 매장 존재"
+        zero_valid_cnt = p_df.loc[p_df["valid_cnt"] == 0, "place_id"].nunique()
+    else:
+        zero_valid_cnt = 0
+
     print(f"\n[2/4] 집계 불변식 assert 전체 통과 ({long_df['place_id'].nunique()}곳 × {len(rules)}개 태그 = {len(long_df):,}행)")
+    if party_tags:
+        print(f"  - 인원 언급 0건 매장(미통과 유지): {zero_valid_cnt:,}곳")
 
     summary_rows = []
     for r in rules:
@@ -393,6 +483,7 @@ def validate_results(long_df: pd.DataFrame, rules: list[TagRule]) -> None:
             "일반통과(전체)": int(sub["pass_general"].sum()),
             "대표(2단계)": int((sub["tier"] == "대표").sum()),
             "일반만(1단계)": int((sub["tier"] == "일반").sum()),
+            "기본(보정)": int((sub["tier"] == "기본").sum()),
             "미통과": int((sub["tier"] == "미통과").sum()),
         })
     print("\n[3/4] 태그별 통과 현황 요약")
@@ -405,13 +496,16 @@ def validate_results(long_df: pd.DataFrame, rules: list[TagRule]) -> None:
 
         top = sub[sub["pass_general"]].sort_values("rank_in_tag").head(3)
         print("  ▶ 랭킹 TOP 3 (일반 통과 내 Wilson(k,N) 순):")
-        for _, x in top.iterrows():
-            print(
-                f"    #{int(x['rank_in_tag'])} [{x['tier']}] {x['restaurant_name']} | "
-                f"{x['pos_cnt']}/{x['valid_cnt']} (전체 {x['total_reviews']}) | "
-                f"n/N={x['valid_ratio']*100:.1f}%, k/n={x['pos_ratio']*100:.1f}%, "
-                f"w_n={x['wilson_n']:.3f}, w_N={x['wilson_total']:.3f}"
-            )
+        if top.empty:
+            print("    (없음)")
+        else:
+            for _, x in top.iterrows():
+                print(
+                    f"    #{int(x['rank_in_tag'])} [{x['tier']}] {x['restaurant_name']} | "
+                    f"{x['pos_cnt']}/{x['valid_cnt']} (전체 {x['total_reviews']}) | "
+                    f"n/N={x['valid_ratio']*100:.1f}%, k/n={x['pos_ratio']*100:.1f}%, "
+                    f"w_n={x['wilson_n']:.3f}, w_N={x['wilson_N']:.3f}"
+                )
 
         only_gen = sub[sub["tier"] == "일반"].sort_values("valid_cnt", ascending=False).head(3)
         print("  ▶ 일반만 통과 (품질 OK, 비중 미달 -> 대표 제외) TOP 3:")
@@ -421,7 +515,7 @@ def validate_results(long_df: pd.DataFrame, rules: list[TagRule]) -> None:
             for _, x in only_gen.iterrows():
                 print(
                     f"    - {x['restaurant_name']} | {x['pos_cnt']}/{x['valid_cnt']} (전체 {x['total_reviews']}) | "
-                    f"n/N={x['valid_ratio']*100:.1f}%, w_n={x['wilson_n']:.3f}, w_N={x['wilson_total']:.3f}"
+                    f"n/N={x['valid_ratio']*100:.1f}%, w_n={x['wilson_n']:.3f}, w_N={x['wilson_N']:.3f}"
                 )
 
         noisy = (
@@ -474,12 +568,21 @@ def build_store_summary(long_df: pd.DataFrame) -> pd.DataFrame:
         .apply(lambda s: ", ".join(s))
         .rename("일반_태그")
     )
+    default_tags = (
+        long_df[long_df["tier"] == "기본"]
+        .groupby("place_id")["tag"]
+        .apply(lambda s: ", ".join(s))
+        .rename("기본_태그")
+    )
     summary = base.merge(strong_tags, on="place_id", how="left")
     summary = summary.merge(general_only_tags, on="place_id", how="left")
+    summary = summary.merge(default_tags, on="place_id", how="left")
     summary["대표_태그"] = summary["대표_태그"].fillna("")
     summary["일반_태그"] = summary["일반_태그"].fillna("")
+    summary["기본_태그"] = summary["기본_태그"].fillna("")
     summary["대표_개수"] = summary["대표_태그"].apply(lambda s: len(s.split(", ")) if s else 0)
     summary["일반_개수"] = summary["일반_태그"].apply(lambda s: len(s.split(", ")) if s else 0)
+    summary["기본_개수"] = summary["기본_태그"].apply(lambda s: len(s.split(", ")) if s else 0)
     return summary.reset_index(drop=True)
 
 
@@ -491,12 +594,26 @@ def main() -> None:
     validate_input(df, TAG_RULES)
 
     long_df = aggregate_tags(df, TAG_RULES, min_total=MIN_TOTAL_REVIEWS)
+
+    party_rules = [r for r in TAG_RULES if r.attr == "인원"]
+    if party_rules:
+        party_priors = compute_party_priors(df, party_rules)
+        print(
+            "[인원 기준 비중] "
+            + ", ".join(f"{tag}={p*100:.2f}%" for tag, p in party_priors.items())
+        )
+        long_df = ensure_min_one_party_tag(
+            long_df,
+            party_priors,
+            min_fallback_cnt=MIN_PARTY_FALLBACK_CNT,
+        )
+
     validate_results(long_df, TAG_RULES)
 
     # DB 테이블 생성 및 UPSERT
-    ensure_restaurants_prediction_table(db_config)
-    saved_cnt = save_restaurants_prediction_to_mysql(db_config, long_df)
-    print(f"\n[DB 저장 완료] {RESTAURANTS_PREDICTION_TABLE} 테이블에 {saved_cnt:,}행 UPSERT 완료")
+    ensure_restaurants_predictions_table(db_config)
+    saved_cnt = save_restaurants_predictions_to_mysql(db_config, long_df)
+    print(f"\n[DB 저장 완료] {RESTAURANTS_PREDICTIONS_TABLE} 테이블에 {saved_cnt:,}행 UPSERT 완료")
 
     summary_df = build_store_summary(long_df)
 
@@ -508,7 +625,7 @@ def main() -> None:
     print("\n대표 태그 최다 보유 매장 TOP 5:")
     print(
         summary_df.sort_values(["대표_개수", "일반_개수", "total_reviews"], ascending=False)
-        .head(5)[["restaurant_name", "total_reviews", "대표_개수", "대표_태그", "일반_태그"]]
+        .head(5)[["restaurant_name", "total_reviews", "대표_개수", "대표_태그", "일반_태그", "기본_태그"]]
         .to_string(index=False)
     )
 
