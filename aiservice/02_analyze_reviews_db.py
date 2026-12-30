@@ -1,13 +1,13 @@
 """Stage 3: Batch inference on MySQL reviews with fine-tuned KcELECTRA and DB UPSERT."""
 # ============================================================================
-# [3단계: MySQL 연동 일괄 추론 및 적재] 03_analyze_reviews.py
-# - 역할: MySQL(restaurant_db)에서 리뷰를 조회해 fineTuningKc.py로 학습한
+# - 역할: MySQL(restaurant_db)에서 리뷰를 조회해 01_fine_tuning_Kc.py로 학습한
 #         KcELECTRA 모델(./kcelectra-base-v2022)로 6개 속성을 일괄 추론하고,
 #         결과를 review_predictions 테이블에 UPSERT 및 JSON/CSV로 저장합니다.
+#         (결측치/기호만 있는 스킵 리뷰는 blacklist.json으로 별도 저장)
 # - 필요 패키지: pip install numpy pandas tqdm transformers torch pymysql python-dotenv
-# 50행 테스트 실행 python 02_analyze_reviews_db.py --limit 50
-# 특정 매장만 분석 python 02_analyze_reviews_db.py --place-id 12345678
-# 전체 분석 python 02_analyze_reviews_db.py --batch-size 32
+# 50행 테스트 실행 python 02_analyze_reviews_db_2.py --limit 50
+# 특정 매장만 분석 python 02_analyze_reviews_db_2.py --place-id 12345678
+# 전체 분석 python 02_analyze_reviews_db_2.py --batch-size 32
 # ============================================================================
 
 import argparse
@@ -157,7 +157,7 @@ def is_valid_review_text(raw_text: Any, skip_symbol_only: bool = True) -> Tuple[
 
 
 # ==========================================
-# fineTuningKc.py와 동일한 Multi-Head 모델 정의
+# 01_fine_tuning_Kc.py와 동일한 Multi-Head 모델 정의
 # ==========================================
 class KcElectraMultiAspectClassifier(nn.Module):
     def __init__(
@@ -250,7 +250,7 @@ def load_reviews_from_mysql(
     place_id_filter: Optional[str] = None,
     only_unpredicted: bool = False,
     limit: Optional[int] = None,
-) -> Tuple[Dict[str, Dict[str, Any]], List[Dict[str, Any]]]:
+) -> Tuple[Dict[str, Dict[str, Any]], List[Dict[str, Any]], List[Dict[str, Any]]]:
     # 실제 DESCRIBE 결과에 맞춰 테이블명·컬럼명만 조정하세요 (AS 뒤 별칭은 유지).
     # reviews 테이블에 user, reaction 컬럼이 있다면 SELECT 절에 r.user, r.reaction을 추가하세요.
     sql = """
@@ -303,6 +303,7 @@ def load_reviews_from_mysql(
 
     stores_meta: Dict[str, Dict[str, Any]] = {}
     reviews: List[Dict[str, Any]] = []
+    skipped_reviews: List[Dict[str, Any]] = []
 
     for row in rows:
         raw_place_id = row.get("place_id")
@@ -338,6 +339,27 @@ def load_reviews_from_mysql(
         )
         if not is_valid:
             stores_meta[place_id]["skipped_reviews"] += 1
+            raw_text = row.get("review_text")
+            if raw_text is None or str(raw_text).strip() == "":
+                reason = "empty_or_null"
+            elif str(raw_text).strip() == "NoneData":
+                reason = "NoneData"
+            else:
+                reason = "symbol_only"
+
+            skipped_reviews.append(
+                {
+                    "review_id": to_str(raw_review_id),
+                    "place_id": place_id,
+                    "restaurant_id": row.get("restaurant_id"),
+                    "restaurant_name": restaurant_name,
+                    "category": category,
+                    "rating": to_str(row.get("rating")),
+                    "review_date": to_str(row.get("review_date")),
+                    "raw_text": None if raw_text is None else str(raw_text),
+                    "reason": reason,
+                }
+            )
             continue
 
         stores_meta[place_id]["valid_reviews"] += 1
@@ -357,7 +379,7 @@ def load_reviews_from_mysql(
             }
         )
 
-    return stores_meta, reviews
+    return stores_meta, reviews, skipped_reviews
 
 
 def save_predictions_to_mysql(
@@ -709,14 +731,14 @@ def main() -> None:
     if not os.path.exists(label_maps_path):
         print(
             f"[ERROR] 라벨 매핑 파일을 찾을 수 없습니다: {label_maps_path}\n"
-            "        fineTuningKc.py를 먼저 실행해 모델과 label_maps.json을 저장하세요."
+            "        01_fine_tuning_Kc.py를 먼저 실행해 모델과 label_maps.json을 저장하세요."
         )
         sys.exit(1)
 
     if not os.path.exists(weights_path):
         print(
             f"[ERROR] 모델 가중치 파일을 찾을 수 없습니다: {weights_path}\n"
-            "        fineTuningKc.py를 먼저 실행해 best_model.pt를 저장하세요."
+            "        01_fine_tuning_Kc.py를 먼저 실행해 best_model.pt를 저장하세요."
         )
         sys.exit(1)
 
@@ -747,7 +769,7 @@ def main() -> None:
             table_checked = True
 
         # 2) MySQL 리뷰 조회
-        stores_meta, reviews = load_reviews_from_mysql(
+        stores_meta, reviews, skipped_reviews = load_reviews_from_mysql(
             db_config=db_config,
             skip_symbol_only=(not args.include_symbol_only),
             place_id_filter=args.place_id,
@@ -764,6 +786,12 @@ def main() -> None:
         f"[Input] DB({db_config['database']}) | 매장 {len(stores_meta)}곳 | "
         f"원본 리뷰 {total_raw}건 | 추론 대상 {len(reviews)}건 | 스킵 {total_skipped}건"
     )
+
+    if skipped_reviews:
+        blacklist_path = os.path.join(args.output_dir, "blacklist.json")
+        os.makedirs(args.output_dir, exist_ok=True)
+        save_json(blacklist_path, skipped_reviews)
+        print(f"[Blacklist] 스킵된 리뷰 {len(skipped_reviews)}건을 '{blacklist_path}'에 저장했습니다.")
 
     if not stores_meta:
         print("[Info] 조건에 해당하는 매장/리뷰가 없어 종료합니다.")
