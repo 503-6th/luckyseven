@@ -1,6 +1,6 @@
 # 데이터 스키마 문서 (`03_aggregate_and_validate.py`)
 
-이 문서는 `03_aggregate_and_validate.py` 실행 시 생성·저장되는 **MySQL 테이블** 및 **로컬 CSV 백업 파일**의 스키마와 집계/판정 규칙을 정리한 명세서입니다.
+이 문서는 `03_aggregate_and_validate.py` 실행 시 생성·저장되는 **MySQL 테이블**의 스키마와 집계/판정 규칙을 정리한 명세서입니다.
 
 ---
 
@@ -9,7 +9,6 @@
 * **대상 데이터:** 전체 리뷰(`total_reviews`)가 `30건` 이상인 매장 × 9개 태그
 * **문자셋:** `utf8mb4`
 * **기본키(PK):** `(place_id, tag)` — 동일 매장·태그 재실행 시 `UPSERT (ON DUPLICATE KEY UPDATE)`
-* **참고:** MySQL 컬럼명 대소문자 비구분 충돌 방지를 위해 CSV의 `wilson_N` 컬럼이 DB에서는 `wilson_total`로 저장됩니다.
 
 | 컬럼명 | 데이터 타입 | Nullable | 키/기본값 | 설명 |
 | :--- | :--- | :---: | :--- | :--- |
@@ -37,42 +36,7 @@
 
 ---
 
-## 2. 로컬 CSV 파일: `restaurant_tags_long.csv`
-
-* **생성 조건:** `SAVE_LOCAL_CSV = True` (`encoding="utf-8-sig"`)
-* **행 단위:** 매장 × 태그 (Long 포맷)
-* **DB 테이블과의 차이점:**
-  1. `updated_at` 컬럼 없음
-  2. DB의 `wilson_total` 컬럼이 **`wilson_N`** 이름으로 저장됨
-  3. 컬럼 순서가 `tag`, `rank_in_tag`, `tier`, `pass_general`, `pass_strong`, `place_id` 순으로 시작함
-  4. `pass_general`, `pass_strong` 값이 `True` / `False` 불리언 형태로 저장됨
-
-| 순서 | 컬럼명 | 타입 | 설명 |
-| :---: | :--- | :--- | :--- |
-| 1 | `tag` | string | 평가 태그명 |
-| 2 | `rank_in_tag` | Int64 (nullable) | 태그 내 통과 매장 순위 |
-| 3 | `tier` | string | `대표` / `일반` / `기본` / `미통과` |
-| 4 | `pass_general` | bool | 일반(1단계) 통과 여부 |
-| 5 | `pass_strong` | bool | 대표(2단계) 통과 여부 |
-| 6 | `place_id` | string | 매장 고유 식별자 |
-| 7 | `restaurant_name` | string | 식당 이름 |
-| 8 | `category` | string | 식당 카테고리 최빈값 |
-| 9 | `pos_cnt` | int | 긍정/해당 유형 리뷰 수 ($k$) |
-| 10 | `neg_or_other_cnt` | int | 부정/기타 유효 리뷰 수 ($n - k$) |
-| 11 | `valid_cnt` | int | 유효 리뷰 수 ($n$) |
-| 12 | `total_reviews` | int | 전체 리뷰 수 ($N$) |
-| 13 | `valid_ratio` | float | 유효 비중 ($n / N$) |
-| 14 | `pos_ratio` | float | 유효 내 긍정 비율 ($k / n$) |
-| 15 | `pos_share_all` | float | 전체 대비 긍정 비율 ($k / N$) |
-| 16 | `wilson_n` | float | 윌슨 하한 ($\text{Wilson}(k, n)$) |
-| 17 | `wilson_N` | float | 윌슨 하한 ($\text{Wilson}(k, N)$) — *DB에서는 `wilson_total`* |
-| 18 | `conf_min` | float | 최소 확신도 기준 |
-| 19 | `w_min` | float | 일반 통과 `wilson_n` 기준 |
-| 20 | `vr_min` | float | 대표 통과 `valid_ratio` 기준 |
-
----
-
-## 3. 태그별 판정 기준 (`TAG_RULES`)
+## 2. 태그별 판정 기준 (`TAG_RULES`)
 
 | `tag` (태그명) | `attr` (원본 속성) | `pos_label` (긍정/유형 라벨) | `conf_min` | `w_min` (일반) | `vr_min` (대표) |
 | :--- | :--- | :--- | :---: | :---: | :---: |
