@@ -5,9 +5,9 @@
 #         결과를 review_predictions 테이블에 UPSERT 및 JSON/CSV로 저장합니다.
 #         (결측치/기호만 있는 스킵 리뷰는 blacklist.json으로 별도 저장)
 # - 필요 패키지: pip install numpy pandas tqdm transformers torch pymysql python-dotenv
-# 50행 테스트 실행 python 02_analyze_reviews_db_2.py --limit 50
-# 특정 매장만 분석 python 02_analyze_reviews_db_2.py --place-id 12345678
-# 전체 분석 python 02_analyze_reviews_db_2.py --batch-size 32
+# 50행 테스트 실행 python 02_analyze_reviews_db.py --limit 50
+# 특정 매장만 분석 python 02_analyze_reviews_db.py --place-id 12345678
+# 전체 분석 python 02_analyze_reviews_db.py --batch-size 32
 # ============================================================================
 
 import argparse
