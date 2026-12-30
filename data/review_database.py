@@ -1,4 +1,6 @@
-"""Read existing review identities from MySQL for incremental collection."""
+"""Read existing review identities from MySQL for incremental collection.
+점진적 수집을 위해 MySQL에서 기존 리뷰 식별 정보를 조회합니다.
+"""
 
 from typing import Any
 

@@ -1,4 +1,6 @@
-"""Read-only summary statistics for the collected restaurant data."""
+"""Read-only summary statistics for the collected restaurant data.
+수집된 업체 데이터의 요약 통계를 조회합니다.
+"""
 
 import logging
 from typing import Any

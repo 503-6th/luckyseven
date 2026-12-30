@@ -1,4 +1,6 @@
-"""Export the current MySQL database and review files to JSON backups."""
+"""Export the current MySQL database and review files to JSON backups.
+현재 MySQL 데이터베이스와 리뷰 파일을 JSON 백업으로 내보냅니다.
+"""
 
 import base64
 import json

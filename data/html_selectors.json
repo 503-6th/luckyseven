@@ -1,5 +1,5 @@
 {
-    "_comment": "각 선택자의 설명과 HTML 예시는 html_selectors.md를 참고하세요. JSON에는 // 주석을 넣지 마세요.",
+    "_comment": "각 선택자의 설명과 HTML 예시는 docs/source/html_selectors.md를 참고하세요. JSON에는 // 주석을 넣지 마세요.",
     "home": {
         "name": "span.PbnXW",
         "category": "span.mwWcl",
