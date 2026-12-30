@@ -1,15 +1,16 @@
-"""Serve the restaurant report and its read-only MySQL API."""
+"""Serve the restaurant report and its read-only MySQL API with Flask.
+Flask로 업체 리포트와 읽기 전용 MySQL API를 제공합니다.
+"""
 
 import json
 import logging
 from datetime import date, datetime
 from decimal import Decimal
 from http import HTTPStatus
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlsplit
 
+from flask import Flask, Response, redirect, send_from_directory
 import mysql.connector
 
 from .database_connection import connect_database
@@ -18,8 +19,9 @@ from .database_connection import connect_database
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 BOARD_ROOT = PROJECT_ROOT / "data" / "boards" / "board_fin"
 REPORT_API_PATH = "/api/report/restaurants"
-SERVER_HOST = "127.0.0.1"
+SERVER_HOST = "0.0.0.0"
 SERVER_PORT = 8000
+app = Flask(__name__, static_folder=None)
 
 REPORT_RESTAURANTS_QUERY = """
     SELECT
@@ -83,60 +85,59 @@ def _json_default(value: Any) -> Any:
     raise TypeError(f"Unsupported JSON value: {type(value).__name__}")
 
 
-class ReportRequestHandler(SimpleHTTPRequestHandler):
-    """Serve only the report files and the report data API."""
+@app.get("/")
+def index() -> Response:
+    """Redirect the root URL to the report board."""
+    return redirect("/board_fin.html")
 
-    def __init__(self, *args: Any, **kwargs: Any) -> None:
-        super().__init__(*args, directory=str(BOARD_ROOT), **kwargs)
 
-    def do_GET(self) -> None:
-        request_path = urlsplit(self.path).path
-        if request_path == REPORT_API_PATH:
-            self._serve_report_data()
-            return
-        if request_path == "/":
-            self.send_response(HTTPStatus.FOUND)
-            self.send_header("Location", "/board_fin.html")
-            self.end_headers()
-            return
-        super().do_GET()
+@app.get(REPORT_API_PATH)
+def report_restaurants() -> Response:
+    """Return report data without exposing database connection details."""
+    try:
+        restaurants = fetch_report_restaurants()
+    except (mysql.connector.Error, ValueError, RuntimeError):
+        logging.exception("리포트 DB 데이터 조회에 실패했습니다.")
+        return _send_json(
+            HTTPStatus.INTERNAL_SERVER_ERROR,
+            {"error": "DB 데이터 조회에 실패했습니다."},
+        )
 
-    def _serve_report_data(self) -> None:
-        try:
-            restaurants = fetch_report_restaurants()
-        except (mysql.connector.Error, ValueError, RuntimeError):
-            logging.exception("리포트 DB 데이터 조회에 실패했습니다.")
-            self._send_json(
-                HTTPStatus.INTERNAL_SERVER_ERROR,
-                {"error": "DB 데이터 조회에 실패했습니다."},
-            )
-            return
+    return _send_json(HTTPStatus.OK, {"restaurants": restaurants})
 
-        self._send_json(HTTPStatus.OK, {"restaurants": restaurants})
 
-    def _send_json(self, status: HTTPStatus, payload: dict[str, Any]) -> None:
-        body = json.dumps(
-            payload,
-            ensure_ascii=False,
-            default=_json_default,
-        ).encode("utf-8")
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
-        self.end_headers()
-        self.wfile.write(body)
+@app.get("/<path:filename>")
+def report_file(filename: str) -> Response:
+    """Serve files only from the report board directory."""
+    return send_from_directory(str(BOARD_ROOT), filename)
+
+
+def _send_json(
+    status: HTTPStatus, payload: dict[str, Any]
+) -> Response:
+    response = Response(
+        json.dumps(payload, ensure_ascii=False, default=_json_default),
+        status=status,
+        content_type="application/json; charset=utf-8",
+    )
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 def main() -> None:
-    """Run the local report website and database API."""
+    """Run the report website on all network interfaces."""
     logging.basicConfig(level=logging.INFO)
-    with ThreadingHTTPServer((SERVER_HOST, SERVER_PORT), ReportRequestHandler) as server:
-        logging.info("리포트 서버 시작: http://%s:%s/", SERVER_HOST, SERVER_PORT)
-        try:
-            server.serve_forever()
-        except KeyboardInterrupt:
-            logging.info("리포트 서버를 종료합니다.")
+    logging.info(
+        "리포트 서버 시작: http://<이 컴퓨터의 LAN IP>:%s/",
+        SERVER_PORT,
+    )
+    app.run(
+        host=SERVER_HOST,
+        port=SERVER_PORT,
+        threaded=True,
+        debug=False,
+        use_reloader=False,
+    )
 
 
 if __name__ == "__main__":

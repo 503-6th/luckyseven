@@ -1,3 +1,7 @@
+"""Collect restaurant details, menus, reviews, and reactions from Naver Place.
+네이버 플레이스에서 업체 정보, 메뉴, 리뷰 및 반응을 수집합니다.
+"""
+
 import calendar
 import json
 import logging

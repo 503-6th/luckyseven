@@ -1,4 +1,6 @@
-"""Read-only statistics page builder for stored restaurant data."""
+"""Read-only statistics page builder for stored restaurant data.
+저장된 업체 데이터의 통계 페이지를 조회하고 구성합니다.
+"""
 
 import logging
 from statistics import median  # 중앙값을 Python 쪽에서 계산할 때 사용

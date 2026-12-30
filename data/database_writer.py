@@ -1,4 +1,6 @@
-"""Persist collected place and restaurant data to MySQL."""
+"""Persist collected place and restaurant data to MySQL.
+수집한 장소 및 업체 데이터를 MySQL에 저장합니다.
+"""
 
 import logging
 import re
