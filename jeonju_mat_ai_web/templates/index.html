@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>맛집 분석 및 추천 리포트 | 전주맛AI</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 상단 헤더 -->
+    <header class="topbar">
+      <div class="brand-area">
+        <span class="brand-badge">리포트</span>
+        <h1 class="brand-title">맛집 분석 및 추천 리포트</h1>
+      </div>
+      <nav class="main-nav" aria-label="주요 메뉴">
+        <button class="nav-btn active" data-view="report">추천 리포트</button>
+        <button class="nav-btn" data-view="rankings">태그별 랭킹</button>
+        <button class="nav-btn" data-view="status">데이터 현황</button>
+      </nav>
+    </header>
+
+    <!-- 글로벌 DB 요약 띠 -->
+    <div id="global-banner" class="global-banner">
+      <span id="db-status-dot" class="status-dot"></span>
+      <span id="db-status-text">DB 연결 확인 중...</span>
+      <span id="db-summary-metrics" class="summary-metrics"></span>
+    </div>
+
+    <!-- ===================================== -->
+    <!-- VIEW 1: 추천 리포트 (board_fin.html 기반) -->
+    <!-- ===================================== -->
+    <section id="view-report" class="view active">
+      <!-- 상단 검색/필터 바 -->
+      <div class="card filter-bar">
+        <div class="filter-field">
+          <label for="filter-party">인원구성</label>
+          <select id="filter-party">
+            <option value="전체">구성원수 전체</option>
+          </select>
+        </div>
+        <div class="filter-field">
+          <label for="filter-tier-mode">인원 등급</label>
+          <select id="filter-tier-mode">
+            <option value="all_assigned">대표 · 일반 · 기본</option>
+            <option value="strong_general">대표 · 일반만</option>
+            <option value="strong">대표만</option>
+          </select>
+        </div>
+        <div class="filter-field">
+          <label for="filter-category">식당 카테고리</label>
+          <select id="filter-category">
+            <option value="전체">전체 카테고리</option>
+          </select>
+        </div>
+        <div class="filter-field">
+          <label for="filter-sort">정렬 기준</label>
+          <select id="filter-sort">
+            <option value="score">종합 점수순</option>
+            <option value="reviews">리뷰 많은순</option>
+            <option value="rating">평균 별점순</option>
+            <option value="tag">선택 태그 윌슨점수순</option>
+          </select>
+        </div>
+        <div class="filter-field filter-keyword">
+          <label for="filter-keyword">키워드 입력</label>
+          <div class="keyword-group">
+            <input
+              id="filter-keyword"
+              type="text"
+              placeholder="매장명, 메뉴, 리뷰 키워드 (예: 순대, 혼밥, 데이트)"
+            />
+            <button id="btn-apply" class="btn-primary" type="button">적용</button>
+            <button id="btn-reset" class="btn-ghost" type="button">초기화</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 본문 2단 레이아웃 -->
+      <div class="report-grid">
+        <!-- 좌측: 카테고리 칩 + 매장 리스트 + 이미지 + 액션 -->
+        <aside class="left-panel">
+          <div class="card">
+            <div class="card-head">
+              <h2>카테고리</h2>
+              <button id="btn-toggle-cats" class="text-btn" type="button">접기</button>
+            </div>
+            <div id="category-chips" class="chip-grid"></div>
+          </div>
+
+          <div class="card store-list-card">
+            <div class="card-head">
+              <h2>추천 매장 목록</h2>
+              <span id="list-count" class="muted-count">0곳</span>
+            </div>
+            <div id="store-list" class="store-list">
+              <div class="empty-state">불러오는 중...</div>
+            </div>
+            <div id="list-pagination" class="pagination"></div>
+          </div>
+        </aside>
+
+        <!-- 우측: 선택 매장 상세 분석 리포트 -->
+        <main class="right-panel">
+          <div id="detail-empty" class="card empty-state large">
+            좌측 목록에서 매장을 선택하면 DB 연동 분석 리포트가 표시됩니다.
+          </div>
+
+          <div id="detail-content" class="detail-stack hidden">
+            <!-- 매장 헤더 + 이미지 + 공유/관심 버튼 -->
+            <div class="card store-hero">
+              <div class="hero-image-wrap" id="hero-image-wrap">
+                <div class="hero-placeholder">이미지 미등록</div>
+              </div>
+              <div class="hero-meta">
+                <div class="hero-title-row">
+                  <div>
+                    <span id="d-category-badge" class="badge-cat">-</span>
+                    <h2 id="d-name" class="hero-title">-</h2>
+                  </div>
+                  <div class="hero-actions">
+                    <button id="btn-share" class="btn-outline" type="button">공유하기</button>
+                    <button id="btn-like" class="btn-outline" type="button">♥ 저장</button>
+                    <a id="d-external-link" class="btn-outline hidden" href="#" target="_blank" rel="noopener noreferrer">지도 열기</a>
+                  </div>
+                </div>
+                <p id="d-address" class="hero-address">-</p>
+                <div id="d-info-pills" class="info-pills"></div>
+                <p id="d-description" class="hero-desc hidden"></p>
+              </div>
+            </div>
+
+            <!-- 4 KPI 카드 -->
+            <div class="kpi-row">
+              <div class="card kpi-card">
+                <div class="kpi-label">핵심 · 유사 키워드</div>
+                <div id="kpi-keywords" class="kpi-value small-text">데이터 없음</div>
+                <div class="kpi-sub">반응·분석 테이블 기준</div>
+              </div>
+              <div class="card kpi-card">
+                <div class="kpi-label">우리 맛집 점수</div>
+                <div id="kpi-score" class="kpi-value accent">-</div>
+                <div id="kpi-score-sub" class="kpi-sub">5.0 만점 환산</div>
+              </div>
+              <div class="card kpi-card">
+                <div class="kpi-label">리뷰 건수</div>
+                <div id="kpi-reviews" class="kpi-value">0건</div>
+                <div id="kpi-rating-sub" class="kpi-sub">평균 별점 -</div>
+              </div>
+              <div class="card kpi-card">
+                <div class="kpi-label">가격 적정도 (가성비)</div>
+                <div id="kpi-value" class="kpi-value small-text">분석 대기</div>
+                <div id="kpi-value-sub" class="kpi-sub">wilson_n 기준</div>
+              </div>
+            </div>
+
+            <!-- 리뷰 분석 요약 & 그래프 -->
+            <div class="card analysis-card">
+              <div class="analysis-summary">
+                <div class="card-head">
+                  <h3>리뷰 분석 요약 (속성 · 인원 적합도)</h3>
+                  <span class="badge-soft">KcELECTRA 2축·2단계</span>
+                </div>
+                <div id="aspect-summary-grid" class="aspect-summary-grid"></div>
+              </div>
+              <div class="analysis-chart">
+                <div class="card-head">
+                  <h3 id="chart-title">속성별 긍정 비율</h3>
+                  <div class="seg-toggle">
+                    <button class="seg-btn active" data-chart="aspect" type="button">막대</button>
+                    <button class="seg-btn" data-chart="party" type="button">인원 도넛</button>
+                  </div>
+                </div>
+                <div class="chart-box">
+                  <canvas id="analysis-canvas"></canvas>
+                  <div id="chart-fallback" class="chart-fallback hidden"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 가격대 / 카테고리 / 대표 메뉴 -->
+            <div class="card meta-menu-grid">
+              <div class="meta-col">
+                <div class="meta-label">가격대</div>
+                <div id="d-price-range" class="meta-strong">미등록</div>
+                <div id="d-price-source" class="meta-sub"></div>
+              </div>
+              <div class="meta-col">
+                <div class="meta-label">카테고리</div>
+                <div id="d-category" class="meta-strong">-</div>
+                <div id="d-collection-state" class="meta-sub"></div>
+              </div>
+              <div class="meta-col meta-menus">
+                <div class="meta-label">대표 메뉴</div>
+                <div id="d-menus" class="menu-chips">
+                  <span class="muted">메뉴 데이터 없음</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 방문자 반응 / 키워드 요약 (reaction_summary + reaction_types) -->
+            <div class="card">
+              <div class="card-head">
+                <h3>방문자 반응 · 특징 키워드</h3>
+                <span class="muted-count">reaction_summary · reaction_types 연동</span>
+              </div>
+              <div id="d-reactions" class="reaction-list">
+                <div class="muted">등록된 반응 요약 데이터가 없습니다.</div>
+              </div>
+            </div>
+
+            <!-- 추천 동선 / 유사 맛집 -->
+            <div class="card">
+              <div class="card-head">
+                <h3 id="rec-title">유사 · 추천 맛집</h3>
+                <span id="rec-subtitle" class="muted-count">클릭 시 해당 리포트로 이동</span>
+              </div>
+              <div id="d-recommendations" class="rec-grid"></div>
+            </div>
+
+            <!-- 실제 리뷰 목록 (reviews + review_predictions + review_reactions) -->
+            <div class="card">
+              <div class="card-head">
+                <h3>리뷰 분석 상세 목록</h3>
+                <span id="rev-count" class="muted-count">0건</span>
+              </div>
+              <div class="review-filters">
+                <select id="rev-aspect">
+                  <option value="">전체 속성</option>
+                  <option value="맛">맛</option>
+                  <option value="가성비">가성비</option>
+                  <option value="위생">위생</option>
+                  <option value="서비스">서비스</option>
+                  <option value="인원">인원</option>
+                  <option value="분위기">분위기</option>
+                </select>
+                <select id="rev-label">
+                  <option value="전체">전체 라벨</option>
+                </select>
+                <select id="rev-sort">
+                  <option value="latest">최신순</option>
+                  <option value="rating">별점 높은순</option>
+                </select>
+                <input id="rev-keyword" type="text" placeholder="리뷰 본문 내 검색" />
+                <button id="btn-rev-filter" class="btn-primary" type="button">조회</button>
+              </div>
+              <div id="review-list" class="review-list"></div>
+              <div id="review-pagination" class="pagination"></div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </section>
+
+    <!-- ===================================== -->
+    <!-- VIEW 2: 태그별 랭킹 -->
+    <!-- ===================================== -->
+    <section id="view-rankings" class="view">
+      <div class="card filter-bar">
+        <div class="filter-field">
+          <label for="rank-tag">태그 선택</label>
+          <select id="rank-tag">
+            <option value="맛">맛</option>
+            <option value="서비스">서비스</option>
+            <option value="위생">위생</option>
+            <option value="가성비">가성비</option>
+            <option value="분위기-조용">분위기-조용</option>
+            <option value="인원-혼밥">인원-혼밥</option>
+            <option value="인원-2인">인원-2인</option>
+            <option value="인원-가족">인원-가족</option>
+            <option value="인원-단체">인원-단체</option>
+          </select>
+        </div>
+        <div class="filter-field">
+          <label for="rank-tier">등급 필터</label>
+          <select id="rank-tier">
+            <option value="전체">대표 · 일반 · 기본</option>
+            <option value="대표">대표</option>
+            <option value="일반">일반</option>
+            <option value="기본">기본</option>
+            <option value="미통과">미통과 포함</option>
+          </select>
+        </div>
+        <div class="filter-field">
+          <label for="rank-category">카테고리</label>
+          <select id="rank-category">
+            <option value="전체">전체 카테고리</option>
+          </select>
+        </div>
+        <div class="filter-field filter-action-end">
+          <button id="btn-load-rank" class="btn-primary" type="button">랭킹 조회</button>
+        </div>
+      </div>
+
+      <div id="rank-tier-summary" class="kpi-row"></div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 id="rank-table-title">태그별 랭킹</h2>
+          <span id="rank-count" class="muted-count">0곳</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>순위</th>
+                <th>등급</th>
+                <th>매장명</th>
+                <th>카테고리</th>
+                <th>긍정/유효 (전체)</th>
+                <th>유효 비중 (n/N)</th>
+                <th>긍정 비율 (k/n)</th>
+                <th>wilson_n</th>
+                <th>wilson_total</th>
+              </tr>
+            </thead>
+            <tbody id="rank-tbody"></tbody>
+          </table>
+        </div>
+        <div id="rank-pagination" class="pagination"></div>
+      </div>
+    </section>
+
+    <!-- ===================================== -->
+    <!-- VIEW 3: 데이터 현황 (12개 테이블 진단) -->
+    <!-- ===================================== -->
+    <section id="view-status" class="view">
+      <div class="card">
+        <div class="card-head">
+          <h2>restaurant_db 12개 테이블 연동 및 컬럼 자동 감지 현황</h2>
+          <button id="btn-refresh-status" class="btn-outline" type="button">새로고침</button>
+        </div>
+        <p class="hint-text">
+          <code>restaurant_information</code>, <code>menus</code>, <code>reaction_summary</code> 등 보조 테이블의 컬럼명이 자동 감지와 다를 경우 <code>config.py</code>의 <code>COLUMN_OVERRIDES</code>에 직접 매핑할 수 있습니다.
+        </p>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>테이블</th>
+                <th>존재 여부</th>
+                <th>행 수</th>
+                <th>감지된 논리 매핑</th>
+                <th>전체 컬럼</th>
+              </tr>
+            </thead>
+            <tbody id="status-tables-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="two-col-cards">
+        <div class="card">
+          <div class="card-head">
+            <h3>인원수 태그 등급 분포</h3>
+            <span class="muted-count">restaurants_predictions</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>태그</th>
+                  <th>대표</th>
+                  <th>일반</th>
+                  <th>기본</th>
+                  <th>미통과</th>
+                  <th>합계</th>
+                </tr>
+              </thead>
+              <tbody id="status-party-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>수집 상태 요약</h3>
+            <span class="muted-count">restaurant_collection_state</span>
+          </div>
+          <div id="status-collection-summary" class="info-pills"></div>
+          <div class="table-wrap mt-12">
+            <table class="data-table compact" id="status-collection-table"></table>
+          </div>
+        </div>
+      </div>
+
+      <div class="two-col-cards">
+        <div class="card">
+          <div class="card-head">
+            <h3>마이그레이션 이력</h3>
+            <span class="muted-count">collection_migrations</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table compact" id="status-migrations-table"></table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>분석 결과 미리보기</h3>
+            <span class="muted-count">analysis_results (상위 5건)</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table compact" id="status-analysis-table"></table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+</body>
+</html>
