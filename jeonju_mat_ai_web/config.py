@@ -1,11 +1,13 @@
 """환경 설정, 상수 및 테이블 컬럼 오버라이드 정의."""
 
 import os
+from pathlib import Path
 from typing import Dict, List
 
 from dotenv import load_dotenv
 
-load_dotenv(os.getenv("ENV_FILE", ".env"), override=False)
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+load_dotenv(os.getenv("ENV_FILE") or PROJECT_ROOT / ".env", override=False)
 
 # ============================================================
 # MySQL 접속 설정 (기존 02/03 스크립트의 .env 키와 호환)

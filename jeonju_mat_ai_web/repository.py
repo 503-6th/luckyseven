@@ -176,6 +176,24 @@ def _pick_image_url(info_row: Optional[Dict[str, Any]], rest_row: Dict[str, Any]
     return None
 
 
+def _reaction_count_sql(alias: str = "rs") -> str:
+    review_col = schema_registry.col("reaction_summary", "review_count")
+    naver_col = schema_registry.col("reaction_summary", "naver_count")
+    count_col = schema_registry.col("reaction_summary", "count")
+    if review_col and naver_col:
+        return (
+            f"(COALESCE({alias}.{quote_ident(review_col)}, 0) + "
+            f"COALESCE({alias}.{quote_ident(naver_col)}, 0))"
+        )
+    if naver_col:
+        return f"COALESCE({alias}.{quote_ident(naver_col)}, 0)"
+    if review_col:
+        return f"COALESCE({alias}.{quote_ident(review_col)}, 0)"
+    if count_col:
+        return f"COALESCE({alias}.{quote_ident(count_col)}, 0)"
+    return "0"
+
+
 # ============================================================
 # 보조 테이블 개별 로더 (스키마 자동 감지, 실패 시 안전 빈값)
 # ============================================================
@@ -184,21 +202,31 @@ def _fetch_store_information(restaurant_id: int, place_id: str) -> Dict[str, Any
         return {}
     rid_col = schema_registry.col("restaurant_information", "restaurant_id")
     pid_col = schema_registry.col("restaurant_information", "place_id")
-    row = None
+    text_col = schema_registry.col("restaurant_information", "information_text")
+    rows: List[Dict[str, Any]] = []
     try:
         if rid_col:
-            row = fetch_one(
-                f"SELECT * FROM `restaurant_information` WHERE {quote_ident(rid_col)} = %s LIMIT 1",
+            rows = fetch_all(
+                f"SELECT * FROM `restaurant_information` WHERE {quote_ident(rid_col)} = %s",
                 (restaurant_id,),
             )
-        if not row and pid_col:
-            row = fetch_one(
-                f"SELECT * FROM `restaurant_information` WHERE {quote_ident(pid_col)} = %s LIMIT 1",
+        if not rows and pid_col:
+            rows = fetch_all(
+                f"SELECT * FROM `restaurant_information` WHERE {quote_ident(pid_col)} = %s",
                 (place_id,),
             )
     except Exception:
         return {}
-    return to_jsonable(row) if row else {}
+    if not rows:
+        return {}
+    result = to_jsonable(rows[0])
+    if text_col:
+        result["_information_items"] = [
+            str(row[text_col]).strip()
+            for row in rows
+            if row.get(text_col) is not None and str(row[text_col]).strip()
+        ]
+    return result
 
 
 def _fetch_store_menus(restaurant_id: int, place_id: str) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
@@ -274,8 +302,20 @@ def _fetch_store_reactions(restaurant_id: int, place_id: str) -> List[Dict[str, 
         rs_pid = schema_registry.col("reaction_summary", "place_id")
         rs_tid = schema_registry.col("reaction_summary", "type_id")
         rs_lbl = schema_registry.col("reaction_summary", "label")
-        rs_cnt = schema_registry.col("reaction_summary", "count")
+        rs_cnt = _reaction_count_sql()
+        rs_review_cnt = schema_registry.col("reaction_summary", "review_count")
+        rs_naver_cnt = schema_registry.col("reaction_summary", "naver_count")
+        rs_generic_cnt = schema_registry.col("reaction_summary", "count")
         rs_ratio = schema_registry.col("reaction_summary", "ratio")
+        review_cnt_sel = (
+            f"rs.{quote_ident(rs_review_cnt)}" if rs_review_cnt else "0"
+        )
+        if rs_naver_cnt:
+            naver_cnt_sel = f"rs.{quote_ident(rs_naver_cnt)}"
+        elif rs_generic_cnt:
+            naver_cnt_sel = f"rs.{quote_ident(rs_generic_cnt)}"
+        else:
+            naver_cnt_sel = "0"
 
         rt_exists = schema_registry.has_table("reaction_types")
         rt_tid = schema_registry.col("reaction_types", "type_id") if rt_exists else None
@@ -287,32 +327,36 @@ def _fetch_store_reactions(restaurant_id: int, place_id: str) -> List[Dict[str, 
             try:
                 if rt_exists and rs_tid and rt_tid and rt_lbl:
                     cat_sel = f", rt.{quote_ident(rt_cat)} AS category" if rt_cat else ", NULL AS category"
-                    cnt_sel = f"rs.{quote_ident(rs_cnt)}" if rs_cnt else "0"
                     ratio_sel = f", rs.{quote_ident(rs_ratio)} AS ratio" if rs_ratio else ", NULL AS ratio"
-                    order_by = f" ORDER BY {cnt_sel} DESC" if rs_cnt else ""
                     rows = fetch_all(
                         f"""
-                        SELECT rt.{quote_ident(rt_lbl)} AS label, {cnt_sel} AS count{cat_sel}{ratio_sel}
+                        SELECT rt.{quote_ident(rt_lbl)} AS label,
+                               {rs_cnt} AS count,
+                               {review_cnt_sel} AS review_count,
+                               {naver_cnt_sel} AS naver_count
+                               {cat_sel}{ratio_sel}
                         FROM `reaction_summary` rs
                         LEFT JOIN `reaction_types` rt
                             ON rs.{quote_ident(rs_tid)} = rt.{quote_ident(rt_tid)}
                         WHERE rs.{quote_ident(where_col)} = %s
-                        {order_by}
+                        ORDER BY count DESC
                         LIMIT 20
                         """,
                         (where_val,),
                     )
                 else:
                     lbl_sel = f"rs.{quote_ident(rs_lbl)}" if rs_lbl else "'반응'"
-                    cnt_sel = f"rs.{quote_ident(rs_cnt)}" if rs_cnt else "0"
                     ratio_sel = f", rs.{quote_ident(rs_ratio)} AS ratio" if rs_ratio else ", NULL AS ratio"
-                    order_by = f" ORDER BY {cnt_sel} DESC" if rs_cnt else ""
                     rows = fetch_all(
                         f"""
-                        SELECT {lbl_sel} AS label, {cnt_sel} AS count, NULL AS category{ratio_sel}
+                        SELECT {lbl_sel} AS label,
+                               {rs_cnt} AS count,
+                               {review_cnt_sel} AS review_count,
+                               {naver_cnt_sel} AS naver_count,
+                               NULL AS category{ratio_sel}
                         FROM `reaction_summary` rs
                         WHERE rs.{quote_ident(where_col)} = %s
-                        {order_by}
+                        ORDER BY count DESC
                         LIMIT 20
                         """,
                         (where_val,),
@@ -325,6 +369,8 @@ def _fetch_store_reactions(restaurant_id: int, place_id: str) -> List[Dict[str, 
                         {
                             "label": lbl,
                             "count": int(r.get("count") or 0),
+                            "review_count": int(r.get("review_count") or 0),
+                            "naver_count": int(r.get("naver_count") or 0),
                             "category": to_jsonable(r.get("category")),
                             "ratio": _safe_float(r.get("ratio")),
                         }
@@ -376,7 +422,16 @@ def _fetch_store_reactions(restaurant_id: int, place_id: str) -> List[Dict[str, 
                 for r in rows:
                     lbl = str(r.get("label") or "").strip()
                     if lbl:
-                        results.append({"label": lbl, "count": int(r.get("count") or 0), "category": None, "ratio": None})
+                        results.append(
+                            {
+                                "label": lbl,
+                                "count": int(r.get("count") or 0),
+                                "review_count": None,
+                                "naver_count": None,
+                                "category": None,
+                                "ratio": None,
+                            }
+                        )
             except Exception:
                 results = []
 
@@ -477,8 +532,8 @@ def _fetch_bulk_top_reactions() -> Dict[int, Dict[str, Any]]:
     rs_rid = schema_registry.col("reaction_summary", "restaurant_id")
     rs_tid = schema_registry.col("reaction_summary", "type_id")
     rs_lbl = schema_registry.col("reaction_summary", "label")
-    rs_cnt = schema_registry.col("reaction_summary", "count")
-    if not rs_rid or not rs_cnt:
+    rs_cnt = _reaction_count_sql()
+    if not rs_rid:
         return out
 
     rt_exists = schema_registry.has_table("reaction_types")
@@ -490,11 +545,11 @@ def _fetch_bulk_top_reactions() -> Dict[int, Dict[str, Any]]:
                 f"""
                 SELECT rs.{quote_ident(rs_rid)} AS restaurant_id,
                        rt.{quote_ident(rt_lbl)} AS label,
-                       rs.{quote_ident(rs_cnt)} AS cnt
+                       {rs_cnt} AS cnt
                 FROM `reaction_summary` rs
                 LEFT JOIN `reaction_types` rt
                     ON rs.{quote_ident(rs_tid)} = rt.{quote_ident(rt_tid)}
-                ORDER BY rs.{quote_ident(rs_rid)}, rs.{quote_ident(rs_cnt)} DESC
+                ORDER BY rs.{quote_ident(rs_rid)}, cnt DESC
                 """
             )
         elif rs_lbl:
@@ -502,9 +557,9 @@ def _fetch_bulk_top_reactions() -> Dict[int, Dict[str, Any]]:
                 f"""
                 SELECT rs.{quote_ident(rs_rid)} AS restaurant_id,
                        rs.{quote_ident(rs_lbl)} AS label,
-                       rs.{quote_ident(rs_cnt)} AS cnt
+                       {rs_cnt} AS cnt
                 FROM `reaction_summary` rs
-                ORDER BY rs.{quote_ident(rs_rid)}, rs.{quote_ident(rs_cnt)} DESC
+                ORDER BY rs.{quote_ident(rs_rid)}, cnt DESC
                 """
             )
         else:
@@ -609,6 +664,11 @@ def _fetch_bulk_base_stores() -> List[Dict[str, Any]]:
     rest_lat = schema_registry.col("restaurants", "latitude")
     rest_lng = schema_registry.col("restaurants", "longitude")
     rest_img = schema_registry.col("restaurants", "image_url")
+    optional_rest_cols = {
+        "rest_phone": schema_registry.col("restaurants", "phone"),
+        "rest_working_time": schema_registry.col("restaurants", "working_time"),
+        "rest_price_range": schema_registry.col("restaurants", "price_range"),
+    }
 
     extra_selects: List[str] = []
     if rest_lat:
@@ -617,6 +677,9 @@ def _fetch_bulk_base_stores() -> List[Dict[str, Any]]:
         extra_selects.append(f"s.{quote_ident(rest_lng)} AS rest_lng")
     if rest_img:
         extra_selects.append(f"s.{quote_ident(rest_img)} AS rest_img")
+    for alias, column in optional_rest_cols.items():
+        if column:
+            extra_selects.append(f"s.{quote_ident(column)} AS {alias}")
 
     # 매장별 중복 행 방지를 위해 정보 테이블은 별도 조회 후 merge
     extra_sql = (", " + ", ".join(extra_selects)) if extra_selects else ""
@@ -665,6 +728,9 @@ def _fetch_bulk_base_stores() -> List[Dict[str, Any]]:
         rid_i = int(s["restaurant_id"])
         ir = info_map.get(rid_i, {})
         s["image_url"] = ir.get("info_img") or s.get("rest_img") or None
+        s["phone"] = s.get("rest_phone")
+        s["working_time"] = s.get("rest_working_time")
+        s["price_range"] = s.get("rest_price_range")
         coord = _valid_coord(ir.get("info_lat") or s.get("rest_lat"), ir.get("info_lng") or s.get("rest_lng"))
         s["latitude"] = coord[0] if coord else None
         s["longitude"] = coord[1] if coord else None
@@ -807,7 +873,14 @@ def list_restaurants(
         tier_rank = {"대표": 0, "일반": 1, "기본": 2}
         assigned_tags.sort(key=lambda x: (tier_rank.get(x["tier"], 9), -(x["wilson_n"] or 0)))
 
-        price_info = price_map.get(rid_i, {"min": None, "max": None, "text": None})
+        price_info = price_map.get(
+            rid_i,
+            {
+                "min": None,
+                "max": None,
+                "text": str(s["price_range"]) if s.get("price_range") else None,
+            },
+        )
         top_react = top_react_map.get(rid_i)
 
         enriched.append(
@@ -1022,6 +1095,13 @@ def get_restaurant_detail(identifier: str) -> Optional[Dict[str, Any]]:
         cname = schema_registry.col("restaurant_information", logical)
         if cname and info_raw.get(cname) not in (None, ""):
             info_fields[logical] = info_raw[cname]
+    if target.get("phone"):
+        info_fields.setdefault("phone", target["phone"])
+    if target.get("working_time"):
+        info_fields.setdefault("hours", target["working_time"])
+    information_items = info_raw.get("_information_items", [])
+    if information_items:
+        info_fields["information_items"] = information_items
 
     # 가격대 결정: menus 실가격 우선 -> restaurant_information 가격대 fallback
     price_info = menu_price_info
@@ -1032,6 +1112,8 @@ def get_restaurant_detail(identifier: str) -> Optional[Dict[str, Any]]:
             price_info = {"min": info_min, "max": info_max, "text": f"{info_min:,}~{info_max:,}원", "source": "restaurant_information"}
         elif info_fields.get("price_range"):
             price_info = {"min": None, "max": None, "text": str(info_fields["price_range"]), "source": "restaurant_information"}
+        elif target.get("price_range"):
+            price_info = {"min": None, "max": None, "text": str(target["price_range"]), "source": "restaurants"}
 
     # 핵심/유사 키워드 (reaction_summary -> analysis_results fallback)
     keywords: List[str] = []

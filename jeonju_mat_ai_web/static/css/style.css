@@ -634,7 +634,7 @@ select:focus, input[type="text"]:focus {
 }
 .reaction-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 52px;
+  grid-template-columns: minmax(0, 1fr) max-content;
   gap: 6px;
   align-items: center;
 }
@@ -656,7 +656,7 @@ select:focus, input[type="text"]:focus {
   z-index: 0;
 }
 .reaction-bar-text { position: relative; z-index: 1; }
-.reaction-cnt { text-align: right; font-size: 12.5px; font-weight: 700; color: var(--accent); }
+.reaction-cnt { text-align: right; white-space: nowrap; font-size: 12.5px; font-weight: 700; color: var(--accent); }
 
 /* Recommendations */
 .rec-grid {

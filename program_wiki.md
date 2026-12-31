@@ -14,7 +14,7 @@ Luckyseven은 Selenium으로 네이버 플레이스 업체 정보를 수집하�
 | 선택자·대기 설정 | `data/html_selectors.json`, `data/selector_manager.py` |
 | DB 연결 및 리뷰 중복 확인 | `data/database_connection.py`, `data/review_database.py` |
 | DB 백업·통계 | `data/database_backup.py`, `data/summary_statistics.py`, `data/reaction_statistics.py` |
-| 리포트 보드 | `data/report_api.py`, `data/boards/board_fin/` |
+| 리포트 보드 | `jeonju_mat_ai_web/`, `data/report_api.py`(이전 단일 화면) |
 | 리뷰 분석 및 샘플링 | `aiservice/` |
 
 ## 2. 환경 설정과 실행
@@ -50,8 +50,9 @@ DB 접속 모듈은 네 항목 모두 필요하며, 누락되거나 연결에 �
 # 리뷰 분류별 마스킹 샘플링
 .\.venv\Scripts\python.exe -m aiservice.sample_masked_reviews
 
-# 내부망 리포트 서버
-.\.venv\Scripts\python.exe -m data.report_api
+# 최신 리포트 보드
+.\.venv\Scripts\python.exe -m pip install -r .\jeonju_mat_ai_web\requirements.txt
+.\.venv\Scripts\python.exe .\jeonju_mat_ai_web\app.py
 ```
 
 ### 메인 메뉴
@@ -178,12 +179,23 @@ erDiagram
         varchar party_size_label
         varchar atmosphere_label
     }
+    RESTAURANTS_PREDICTIONS {
+        varchar place_id PK
+        varchar tag PK
+        varchar tier
+        int valid_cnt
+        int total_reviews
+        float pos_ratio
+        float wilson_n
+        float wilson_total
+    }
     RESTAURANTS ||--o{ MENUS : contains
     RESTAURANTS ||--o{ REVIEWS : receives
     RESTAURANTS ||--o{ RESTAURANT_INFORMATION : describes
     RESTAURANTS ||--o{ REACTION_SUMMARY : aggregates
     RESTAURANTS ||--o| ANALYSIS_RESULTS : analyzed
     REVIEWS ||--o| REVIEW_PREDICTIONS : classified
+    RESTAURANTS ||--o{ RESTAURANTS_PREDICTIONS : tagged_by_place_id
     REVIEWS ||--o{ REVIEW_REACTIONS : has
     REACTION_TYPES ||--o{ REVIEW_REACTIONS : categorizes
     REACTION_TYPES ||--o{ REACTION_SUMMARY : summarizes
@@ -205,6 +217,9 @@ erDiagram
 | `collection_migrations` | 기존 JSON 이관 완료 기록 |
 | `analysis_results` | 업체 단위 혼밥·인원 구성·가격·서비스 점수. 리포트 보드가 조회합니다. |
 | `review_predictions` | 리뷰 단위 맛·가성비·위생·서비스·인원·분위기 분류 결과. AI 분석 스크립트가 생성합니다. |
+| `restaurants_predictions` | `aiservice/03_aggregate_and_validate.py`가 `review_predictions`를 집계해 저장하는 업체별 태그·등급·Wilson 점수. 최신 리포트 보드의 추천·랭킹에 사용합니다. |
+
+`restaurants_predictions`는 `place_id`와 `tag`의 복합 키를 사용하며 `restaurants.place_id`와의 연결은 애플리케이션 조인입니다. DB 외래 키로 선언된 관계는 아닙니다.
 
 `restaurants.category`와 `restaurants.working_time`은 고정 허용 목록에 따라 저장·통계 진입 시 누락 여부를 확인하고 필요한 경우 추가합니다. 자동으로 추가되는 테이블과 컬럼이 있으므로 DB 계정에 스키마 변경 권한이 필요할 수 있습니다.
 
@@ -252,15 +267,19 @@ erDiagram
 
 ## 7. Flask 리포트 보드
 
-`data/report_api.py`는 기존 `data/boards/board_fin/` 화면 파일과 `/api/report/restaurants` 읽기 전용 API를 제공합니다. SQL과 DB 자격 증명은 서버 쪽에만 있고 브라우저에는 DB 접속 정보를 전달하지 않습니다. 리포트는 업체 점수, 리뷰 수·평균 평점, 메뉴명을 조회합니다.
+최종 웹페이지는 `jeonju_mat_ai_web/`의 Flask 앱입니다. `app.py`가 화면과 `/api/*` 엔드포인트를 제공하고, `repository.py`가 DB 조회·집계를 수행하며, `db_schema.py`가 `INFORMATION_SCHEMA`에서 컬럼을 매핑합니다. `static/js/app.js`는 목록·상세·리뷰·랭킹·현황 API를 연결하고 `static/css/style.css`는 페이지 스타일을 담당합니다. 화면의 추천·랭킹을 채우려면 `review_predictions` 분석 후 `aiservice/03_aggregate_and_validate.py`를 실행해 `restaurants_predictions`를 생성·갱신해야 합니다.
+
+운영 DB의 실제 컬럼에 맞춰 웹 레이어는 매핑 후보를 유지합니다. 현재 수집 스키마의 `reviews.reviewer_name`, `menus.menu_content`, `restaurant_information.information_text`, `reaction_summary.review_reaction_count`/`naver_reaction_count`, 그리고 업체 기본 정보의 전화번호·영업시간·가격대를 화면용 데이터로 정규화합니다.
+
+`data/report_api.py`는 이전 `data/boards/board_fin/` 화면을 제공하는 레거시 서버입니다. 최종 화면을 실행할 때는 아래의 `jeonju_mat_ai_web/app.py`를 사용하세요. DB 접속 정보와 쿼리는 서버에만 두고 브라우저에는 전달하지 않습니다.
 
 ```powershell
-.\.venv\Scripts\python.exe -m data.report_api
+.\.venv\Scripts\python.exe .\jeonju_mat_ai_web\app.py
 ```
 
-서버는 `0.0.0.0:8000`에 바인딩합니다. 서버 PC에서는 `http://127.0.0.1:8000/`, 내부망 사용자는 서버 PC의 실제 네트워크 IPv4 주소를 이용해 `http://<서버 IPv4 주소>:8000/`에 접속합니다. Windows 방화벽에서 개인 네트워크 프로필의 TCP 8000 인바운드 허용이 필요할 수 있습니다.
+기본 서버 주소는 `127.0.0.1:8000`입니다. 내부망에서 공유할 경우 `.env`에 `APP_HOST=0.0.0.0`을 지정하고 Windows 방화벽을 설정합니다.
 
-이 서버는 인증 기능이 없는 내부망용 개발 서버입니다. 인터넷에 공개하거나 신뢰할 수 없는 네트워크에서 실행하지 마세요. `.env` 파일은 제공 디렉터리 밖에 있어 정적 파일 요청으로 제공되지 않습니다.
+이 서버는 인증 기능이 없는 내부망용 개발 서버입니다. 인터넷에 공개하거나 신뢰할 수 없는 네트워크에서 실행하지 마세요.
 
 ## 8. 코드 모듈 요약
 
@@ -275,7 +294,11 @@ erDiagram
 | `data/database_backup.py` | 전체 테이블과 업체별 리뷰 내보내기 |
 | `data/summary_statistics.py` | DB 수집 통계 조회 |
 | `data/reaction_statistics.py` | 반응별 리뷰 통계 JSON 생성 |
-| `data/report_api.py` | Flask 정적 보드·리포트 API |
+| `jeonju_mat_ai_web/app.py` | 최종 Flask 리포트 UI와 REST API |
+| `jeonju_mat_ai_web/repository.py` | 웹 보드 DB 조회·집계·추천 로직 |
+| `jeonju_mat_ai_web/static/js/app.js` | API 연동, 화면 상태·렌더링 |
+| `jeonju_mat_ai_web/static/css/style.css` | 반응형 웹 보드 스타일 |
+| `data/report_api.py` | 이전 단일 화면용 레거시 리포트 API |
 | `aiservice/sample_masked_reviews.py` | category별 마스킹 표본 생성 |
 | `aiservice/03_analyze_reviews_db.py` | 리뷰 aspect 분류 결과 저장 |
 
