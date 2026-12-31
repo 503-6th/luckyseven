@@ -1,6 +1,6 @@
 # 전주맛AI · restaurant_db 12개 테이블 연동 웹 서비스
 
-기존 Streamlit 점검용 화면이 아닌, **Flask + REST API + 반응형 HTML/CSS/JS(Chart.js)** 기반 실제 서비스용 웹 애플리케이션입니다.
+**Flask + REST API + 반응형 HTML/CSS/JS(Chart.js)** 기반 실제 서비스용 웹 애플리케이션입니다.
 기본 실행 주소는 기존 목업(`board_fin.html`)과 동일한 `http://127.0.0.1:8000` 입니다.
 
 ## 1. 파일 구성
