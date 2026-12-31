@@ -5,23 +5,42 @@ import torch.nn as nn
 import pandas as pd
 from transformers import AutoTokenizer, ElectraModel, ElectraConfig
 
+from text_preprocess import (
+    DEFAULT_PREPROCESS_MODE,
+    PREPROCESS_VERSION,
+    VALID_PREPROCESS_MODES,
+    clean_review_text,
+)
+
 # 기존 testKc.py와 동일한 경로·설정
 SAVE_DIR = "./kcelectra-base-v2022"
 MODEL_NAME = "beomi/KcELECTRA-base-v2022"
 MAX_LEN = 256
 BATCH_SIZE = 32
 
-TEST_CSV = "테스트데이터.csv"
+TEST_CSV = "테스트데이터2.csv"
 OUTPUT_CSV = "테스트데이터_예측결과.csv"
 WRONG_CSV = "테스트데이터_오답목록.csv"
 
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-# 1. 라벨 맵 로드
+# 1. 라벨 맵 및 전처리 설정 로드
 with open(os.path.join(SAVE_DIR, "label_maps.json"), "r", encoding="utf-8") as f:
     maps = json.load(f)
     LABEL2ID_MAP = maps["LABEL2ID_MAP"]
     NUM_CLASSES_MAP = maps["NUM_CLASSES_MAP"]
+    PREPROCESS_MODE = maps.get("PREPROCESS_MODE", DEFAULT_PREPROCESS_MODE)
+    SAVED_PREPROCESS_VERSION = maps.get("PREPROCESS_VERSION")
+
+if PREPROCESS_MODE not in VALID_PREPROCESS_MODES:
+    raise ValueError(
+        f"label_maps.json의 PREPROCESS_MODE 값이 유효하지 않습니다: {PREPROCESS_MODE!r}"
+    )
+if SAVED_PREPROCESS_VERSION and SAVED_PREPROCESS_VERSION != PREPROCESS_VERSION:
+    print(
+        f"[WARNING] 학습 시 전처리 버전({SAVED_PREPROCESS_VERSION})과 "
+        f"현재 text_preprocess.py 버전({PREPROCESS_VERSION})이 다릅니다."
+    )
 
 ID2LABEL_MAP = {
     col: {v: k for k, v in mapping.items()}
@@ -32,10 +51,10 @@ TARGET_COLS = list(LABEL2ID_MAP.keys())
 
 # 2. 모델 정의
 class KcElectraMultiAspectClassifier(nn.Module):
-    def __init__(self, model_name, num_classes_map, dropout_rate=0.2):
+    def __init__(self, config_source, num_classes_map, dropout_rate=0.2):
         super().__init__()
-        self.config = ElectraConfig.from_pretrained(model_name)
-        self.electra = ElectraModel.from_pretrained(model_name, config=self.config)
+        self.config = ElectraConfig.from_pretrained(config_source)
+        self.electra = ElectraModel(self.config)
         self.dropout = nn.Dropout(dropout_rate)
         self.heads = nn.ModuleDict({
             col: nn.Linear(self.config.hidden_size, num_classes)
@@ -49,12 +68,15 @@ class KcElectraMultiAspectClassifier(nn.Module):
 
 
 # 3. 배치 추론 함수
-def predict_batch(texts, tokenizer, model, batch_size=BATCH_SIZE):
+def predict_batch(texts, tokenizer, model, batch_size=BATCH_SIZE, preprocess_mode=PREPROCESS_MODE):
     all_preds = {col: [] for col in TARGET_COLS}
     all_confs = {col: [] for col in TARGET_COLS}
 
     for start in range(0, len(texts), batch_size):
-        batch_texts = texts[start : start + batch_size]
+        batch_texts = [
+            clean_review_text(t, mode=preprocess_mode)
+            for t in texts[start : start + batch_size]
+        ]
         encodings = tokenizer(
             batch_texts,
             truncation=True,
@@ -97,12 +119,17 @@ def main():
 
     # 모델 로드
     tokenizer = AutoTokenizer.from_pretrained(SAVE_DIR)
-    model = KcElectraMultiAspectClassifier(MODEL_NAME, NUM_CLASSES_MAP).to(device)
-    model.load_state_dict(torch.load(os.path.join(SAVE_DIR, "best_model.pt"), map_location=device))
+    config_source = (
+        SAVE_DIR if os.path.exists(os.path.join(SAVE_DIR, "config.json")) else MODEL_NAME
+    )
+    model = KcElectraMultiAspectClassifier(config_source, NUM_CLASSES_MAP).to(device)
+    model.load_state_dict(
+        torch.load(os.path.join(SAVE_DIR, "best_model.pt"), map_location=device, weights_only=True)
+    )
     model.eval()
 
     # 전체 예측 실행
-    print(f"추론 시작: {len(df)}건 (device={device})")
+    print(f"추론 시작: {len(df)}건 (device={device}, preprocess={PREPROCESS_MODE})")
     preds, confs = predict_batch(df["리뷰텍스트"].tolist(), tokenizer, model)
 
     # 결과 병합
