@@ -1,36 +1,50 @@
 # 전체 리뷰 30건 이상인 식당을 대상으로, MySQL DB(restaurants, reviews, review_predictions)를 조회해
 # 속성별 유효 리뷰('알 수 없음' 제외 및 최소 확신도 충족)의 긍정 비율에 대한 윌슨 95% 신뢰구간 하한(wilson_n)을 계산하고,
 # 인원수 태그가 모두 미통과인 매장(유효 인원 언급 1건 이상)에는 '기본' 태그 1개를 보정 부여한 뒤
-# 결과를 MySQL restaurants_predictions 테이블에 UPSERT하는 코드
+# 결과를 MySQL restaurants_predictions 테이블에 UPSERT 및 오래된 행(stale rows)을 정리하는 코드
 
 import math
-import os
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Set, Tuple
 
 import numpy as np
 import pandas as pd
 import pymysql
-import pymysql.cursors
-from dotenv import load_dotenv
+
+from db_utils import (
+    DEFAULT_ENV_FILE,
+    PLACE_ID_SQL_EXPR,
+    PREDICTIONS_TABLE,
+    load_db_config,
+    mysql_connection,
+)
 
 
 # ============================================================
 # 1. 설정 (DB 및 2축·2단계 기준)
 # ============================================================
-DEFAULT_ENV_FILE = ".env"
-PREDICTIONS_TABLE = "review_predictions"
 RESTAURANTS_PREDICTIONS_TABLE = "restaurants_predictions"
+CLEANUP_STALE_ROWS = True  # 현재 집계 대상에서 빠진 매장·태그 행을 DB에서 자동 삭제
 
 # 필요 시 로컬 CSV 백업도 유지 (False로 바꾸면 DB에만 저장)
 SAVE_LOCAL_CSV = True
-OUT_LONG_CSV = Path("restaurant_tags_long.csv")
-OUT_SUMMARY_CSV = Path("restaurant_tags_summary.csv")
+OUTPUT_DIR = Path("outputs")
+OUT_LONG_CSV = OUTPUT_DIR / "restaurant_tags_long.csv"
+OUT_SUMMARY_CSV = OUTPUT_DIR / "restaurant_tags_summary.csv"
 
 MIN_TOTAL_REVIEWS = 30
 MIN_PARTY_FALLBACK_CNT = 2  # 기본 인원수 보정 시 우선 적용할 최소 언급 건수
 Z_95 = 1.959963984540054    # 95% 신뢰수준 상수
+
+ALLOWED_LABELS: Dict[str, Set[str]] = {
+    "맛": {"알 수 없음", "긍정", "부정"},
+    "가성비": {"알 수 없음", "긍정", "부정"},
+    "위생": {"알 수 없음", "긍정", "부정"},
+    "서비스": {"알 수 없음", "긍정", "부정"},
+    "인원": {"알 수 없음", "1인(혼밥)", "2인(연인)", "3~4인(가족)", "5인 이상(동호회)"},
+    "분위기": {"알 수 없음", "조용", "번잡"},
+}
 
 
 @dataclass(frozen=True)
@@ -87,58 +101,20 @@ CREATE TABLE IF NOT EXISTS {RESTAURANTS_PREDICTIONS_TABLE} (
 
 
 # ============================================================
-# 2. MySQL 연결 / 조회 / 테이블 생성 / UPSERT
+# 2. MySQL 조회 / 테이블 생성 / UPSERT 및 오래된 행 정리
 # ============================================================
-def load_db_config(env_file: str = DEFAULT_ENV_FILE) -> Dict[str, Any]:
-    load_dotenv(env_file)
-    raw_port = os.getenv("dbport", "3306").strip() or "3306"
-    try:
-        port = int(raw_port)
-    except ValueError as exc:
-        raise ValueError(f"dbport 값이 정수가 아닙니다: {raw_port!r}") from exc
-
-    db_config: Dict[str, Any] = {
-        "host": os.getenv("host", "").strip(),
-        "port": port,
-        "user": os.getenv("user", "").strip(),
-        "password": os.getenv("password", ""),
-        "database": os.getenv("dbname", "restaurant_db").strip(),
-    }
-    if not db_config["host"] or not db_config["user"] or not db_config["database"]:
-        raise ValueError(f"{env_file} 파일에 host, user, dbname를 설정하세요.")
-    return db_config
-
-
-def connect_mysql(db_config: Dict[str, Any]) -> pymysql.connections.Connection:
-    return pymysql.connect(
-        host=db_config["host"],
-        port=db_config["port"],
-        user=db_config["user"],
-        password=db_config["password"],
-        database=db_config["database"],
-        charset="utf8mb4",
-        cursorclass=pymysql.cursors.DictCursor,
-        connect_timeout=10,
-        read_timeout=120,
-        write_timeout=120,
-    )
-
-
 def ensure_restaurants_predictions_table(db_config: Dict[str, Any]) -> None:
-    conn = connect_mysql(db_config)
-    try:
+    with mysql_connection(db_config) as conn:
         with conn.cursor() as cursor:
             cursor.execute(CREATE_RESTAURANTS_PREDICTIONS_TABLE_SQL)
         conn.commit()
-    finally:
-        conn.close()
 
 
 def load_predictions_from_mysql(db_config: Dict[str, Any]) -> pd.DataFrame:
     sql = f"""
         SELECT
             rp.review_id,
-            COALESCE(NULLIF(TRIM(s.place_id), ''), CAST(s.restaurant_id AS CHAR)) AS place_id,
+            {PLACE_ID_SQL_EXPR} AS place_id,
             COALESCE(NULLIF(TRIM(s.name), ''), CONCAT('이름없음_', s.restaurant_id)) AS restaurant_name,
             s.category,
             rp.taste_label AS `맛_label`,
@@ -159,11 +135,11 @@ def load_predictions_from_mysql(db_config: Dict[str, Any]) -> pd.DataFrame:
         INNER JOIN restaurants AS s
             ON s.restaurant_id = r.restaurant_id
     """
-    conn = connect_mysql(db_config)
     try:
-        with conn.cursor() as cursor:
-            cursor.execute(sql)
-            rows = cursor.fetchall()
+        with mysql_connection(db_config) as conn:
+            with conn.cursor() as cursor:
+                cursor.execute(sql)
+                rows = cursor.fetchall()
     except pymysql.err.OperationalError as exc:
         if exc.args and exc.args[0] == 1054:
             raise RuntimeError(
@@ -172,8 +148,6 @@ def load_predictions_from_mysql(db_config: Dict[str, Any]) -> pd.DataFrame:
                 "관리자 계정으로 *_conf 컬럼을 추가한 뒤 다시 실행하세요."
             ) from exc
         raise
-    finally:
-        conn.close()
 
     df = pd.DataFrame(rows)
     if df.empty:
@@ -194,9 +168,15 @@ def save_restaurants_predictions_to_mysql(
     db_config: Dict[str, Any],
     long_df: pd.DataFrame,
     batch_size: int = 500,
-) -> int:
-    # MySQL 컬럼명 대소문자 비구분 충돌 방지를 위해 wilson_total -> wilson_total로 매핑
-    df_to_save = long_df.rename(columns={"wilson_total": "wilson_total"})
+    cleanup_stale: bool = CLEANUP_STALE_ROWS,
+) -> Tuple[int, int]:
+    """단일 트랜잭션으로 현재 집계 결과를 UPSERT하고 오래된 행(stale rows)을 삭제합니다."""
+    if long_df.empty:
+        print(
+            "[WARNING] 집계 결과가 비어 있어 기존 테이블 보호를 위해 "
+            "UPSERT 및 오래된 행 삭제를 건너뜁니다."
+        )
+        return 0, 0
 
     cols = [
         "place_id", "tag", "rank_in_tag", "tier", "pass_general", "pass_strong",
@@ -210,7 +190,7 @@ def save_restaurants_predictions_to_mysql(
     update_clause = ",\n            ".join(
         f"{c} = VALUES({c})" for c in cols if c not in ("place_id", "tag")
     )
-    sql = f"""
+    upsert_sql = f"""
         INSERT INTO {RESTAURANTS_PREDICTIONS_TABLE} ({", ".join(cols)})
         VALUES ({placeholders})
         ON DUPLICATE KEY UPDATE
@@ -218,7 +198,7 @@ def save_restaurants_predictions_to_mysql(
     """
 
     rows: List[tuple] = []
-    for rec in df_to_save[cols].itertuples(index=False, name=None):
+    for rec in long_df[cols].itertuples(index=False, name=None):
         cleaned = []
         for col_name, val in zip(cols, rec):
             if pd.isna(val):
@@ -234,21 +214,51 @@ def save_restaurants_predictions_to_mysql(
         rows.append(tuple(cleaned))
 
     saved_count = 0
-    conn = connect_mysql(db_config)
-    try:
-        with conn.cursor() as cursor:
-            for start in range(0, len(rows), batch_size):
-                batch = rows[start : start + batch_size]
-                cursor.executemany(sql, batch)
-                conn.commit()
-                saved_count += len(batch)
-    except Exception:
-        conn.rollback()
-        raise
-    finally:
-        conn.close()
+    deleted_count = 0
+    with mysql_connection(db_config) as conn:
+        try:
+            with conn.cursor() as cursor:
+                for start in range(0, len(rows), batch_size):
+                    batch = rows[start : start + batch_size]
+                    cursor.executemany(upsert_sql, batch)
+                    saved_count += len(batch)
 
-    return saved_count
+                if cleanup_stale:
+                    cursor.execute(
+                        f"SELECT place_id, tag FROM {RESTAURANTS_PREDICTIONS_TABLE}"
+                    )
+                    existing_rows = cursor.fetchall()
+                    # MySQL 대소문자 비구분 콜레이션(ci) 환경에서 정상 행을 오삭제하지 않도록 casefold 비교
+                    current_keys_ci = {
+                        (str(p).casefold(), str(t).casefold())
+                        for p, t in zip(long_df["place_id"], long_df["tag"])
+                    }
+                    stale_keys = [
+                        (row["place_id"], row["tag"])
+                        for row in existing_rows
+                        if (str(row["place_id"]).casefold(), str(row["tag"]).casefold())
+                        not in current_keys_ci
+                    ]
+                    if stale_keys:
+                        delete_sql = (
+                            f"DELETE FROM {RESTAURANTS_PREDICTIONS_TABLE} "
+                            "WHERE place_id = %s AND tag = %s"
+                        )
+                        for start in range(0, len(stale_keys), batch_size):
+                            del_batch = stale_keys[start : start + batch_size]
+                            cursor.executemany(delete_sql, del_batch)
+                            deleted_count += len(del_batch)
+
+            conn.commit()
+        except Exception:
+            if conn.open:
+                try:
+                    conn.rollback()
+                except pymysql.MySQLError:
+                    pass
+            raise
+
+    return saved_count, deleted_count
 
 
 # ============================================================
@@ -271,6 +281,11 @@ def wilson_lower(pos: int, total: int, z: float = Z_95) -> float:
 def validate_input(df: pd.DataFrame, rules: list[TagRule]) -> None:
     required_cols = {"review_id", "place_id", "restaurant_name", "category"}
     for r in rules:
+        assert r.attr in ALLOWED_LABELS, f"ALLOWED_LABELS에 정의되지 않은 속성: {r.attr!r}"
+        assert r.pos_label in ALLOWED_LABELS[r.attr], (
+            f"TAG_RULES[{r.tag}]의 pos_label({r.pos_label!r})이 "
+            f"'{r.attr}' 허용 라벨({sorted(ALLOWED_LABELS[r.attr])})에 없습니다."
+        )
         required_cols.add(f"{r.attr}_label")
         required_cols.add(f"{r.attr}_conf")
 
@@ -279,17 +294,29 @@ def validate_input(df: pd.DataFrame, rules: list[TagRule]) -> None:
 
     dup_cnt = int(df["review_id"].duplicated().sum())
     assert dup_cnt == 0, f"중복 review_id 발견: {dup_cnt}건"
-    assert df["place_id"].notna().all(), "place_id 결측치 존재"
+    assert (
+        df["place_id"].notna().all()
+        and df["place_id"].astype(str).str.strip().ne("").all()
+    ), "place_id 결측치 또는 공백 존재"
 
+    empty_cat_cnt = int(
+        (df["category"].isna() | df["category"].astype(str).str.strip().eq("")).sum()
+    )
     print("[1/4] 입력 데이터 검증 통과")
     print(f"  - 전체 리뷰 수: {len(df):,}건 | 전체 매장 수: {df['place_id'].nunique():,}곳")
-    print(f"  - 중복 review_id: {dup_cnt}건 | category 결측: {int(df['category'].isna().sum()):,}건")
+    print(f"  - 중복 review_id: {dup_cnt}건 | category 결측/공백: {empty_cat_cnt:,}건")
 
     checked_attrs = set()
     for r in rules:
         lc, cc = f"{r.attr}_label", f"{r.attr}_conf"
+        labels = sorted(df[lc].dropna().astype(str).unique().tolist())
         if r.attr not in checked_attrs:
             assert df[lc].notna().all(), f"{lc} 결측치 존재"
+            unexpected = sorted(set(labels) - ALLOWED_LABELS[r.attr])
+            assert not unexpected, (
+                f"{lc}에 허용되지 않은 라벨 값 존재: {unexpected} "
+                f"(허용: {sorted(ALLOWED_LABELS[r.attr])})"
+            )
             null_cnt = int(df[cc].isna().sum())
             assert null_cnt == 0, (
                 f"{cc} 결측치(NULL) {null_cnt:,}건 존재: "
@@ -298,8 +325,9 @@ def validate_input(df: pd.DataFrame, rules: list[TagRule]) -> None:
             c_min, c_max = float(df[cc].min()), float(df[cc].max())
             assert 0.0 <= c_min and c_max <= 1.0, f"{cc} 범위 이탈: [{c_min}, {c_max}]"
             checked_attrs.add(r.attr)
-        labels = sorted(df[lc].unique().tolist())
-        assert r.pos_label in labels, f"{lc}에 '{r.pos_label}' 라벨 없음: {labels}"
+
+        if r.pos_label not in labels:
+            print(f"  - [WARNING] [{r.tag}] {lc}에 '{r.pos_label}' 예측 건수가 0건입니다.")
         if r.conf_min > 0:
             mentioned_mask = df[lc] != "알 수 없음"
             mentioned_cnt = int(mentioned_mask.sum())
@@ -314,6 +342,15 @@ def validate_input(df: pd.DataFrame, rules: list[TagRule]) -> None:
 # ============================================================
 # 5. 2축·2단계 집계 및 기본 인원수 보정
 # ============================================================
+def pick_representative_category(series: pd.Series) -> str:
+    """결측치·빈 문자열·공백을 제외하고 최빈 카테고리를 반환하며, 없으면 '미상'."""
+    cleaned = series.dropna().astype(str).str.strip()
+    cleaned = cleaned[cleaned != ""]
+    if cleaned.empty:
+        return "미상"
+    return str(cleaned.mode().iloc[0])
+
+
 def aggregate_tags(
     df: pd.DataFrame,
     rules: list[TagRule],
@@ -323,7 +360,7 @@ def aggregate_tags(
         df.groupby("place_id", as_index=False)
         .agg(
             restaurant_name=("restaurant_name", "first"),
-            category=("category", lambda s: s.dropna().mode().iloc[0] if not s.dropna().empty else "미상"),
+            category=("category", pick_representative_category),
             total_reviews=("review_id", "count"),
         )
     )
@@ -580,38 +617,27 @@ def validate_results(long_df: pd.DataFrame, rules: list[TagRule]) -> None:
 # 7. 매장별 1행 요약 테이블 생성
 # ============================================================
 def build_store_summary(long_df: pd.DataFrame) -> pd.DataFrame:
-    base = (
+    summary = (
         long_df[["place_id", "restaurant_name", "category", "total_reviews"]]
         .drop_duplicates()
         .sort_values("total_reviews", ascending=False)
     )
-    strong_tags = (
-        long_df[long_df["tier"] == "대표"]
-        .groupby("place_id")["tag"]
-        .apply(lambda s: ", ".join(s))
-        .rename("대표_태그")
-    )
-    general_only_tags = (
-        long_df[long_df["tier"] == "일반"]
-        .groupby("place_id")["tag"]
-        .apply(lambda s: ", ".join(s))
-        .rename("일반_태그")
-    )
-    default_tags = (
-        long_df[long_df["tier"] == "기본"]
-        .groupby("place_id")["tag"]
-        .apply(lambda s: ", ".join(s))
-        .rename("기본_태그")
-    )
-    summary = base.merge(strong_tags, on="place_id", how="left")
-    summary = summary.merge(general_only_tags, on="place_id", how="left")
-    summary = summary.merge(default_tags, on="place_id", how="left")
-    summary["대표_태그"] = summary["대표_태그"].fillna("")
-    summary["일반_태그"] = summary["일반_태그"].fillna("")
-    summary["기본_태그"] = summary["기본_태그"].fillna("")
-    summary["대표_개수"] = summary["대표_태그"].apply(lambda s: len(s.split(", ")) if s else 0)
-    summary["일반_개수"] = summary["일반_태그"].apply(lambda s: len(s.split(", ")) if s else 0)
-    summary["기본_개수"] = summary["기본_태그"].apply(lambda s: len(s.split(", ")) if s else 0)
+    for tier_name, tag_col, cnt_col in [
+        ("대표", "대표_태그", "대표_개수"),
+        ("일반", "일반_태그", "일반_개수"),
+        ("기본", "기본_태그", "기본_개수"),
+    ]:
+        tier_df = long_df[long_df["tier"] == tier_name]
+        tags_s = (
+            tier_df.groupby("place_id")["tag"]
+            .apply(lambda s: ", ".join(s))
+            .rename(tag_col)
+        )
+        cnt_s = tier_df.groupby("place_id").size().rename(cnt_col)
+        summary = summary.merge(tags_s, on="place_id", how="left")
+        summary = summary.merge(cnt_s, on="place_id", how="left")
+        summary[tag_col] = summary[tag_col].fillna("")
+        summary[cnt_col] = summary[cnt_col].fillna(0).astype(int)
     return summary.reset_index(drop=True)
 
 
@@ -639,14 +665,22 @@ def main() -> None:
 
     validate_results(long_df, TAG_RULES)
 
-    # DB 테이블 생성 및 UPSERT
+    # DB 테이블 생성, UPSERT 및 오래된 행 정리
     ensure_restaurants_predictions_table(db_config)
-    saved_cnt = save_restaurants_predictions_to_mysql(db_config, long_df)
-    print(f"\n[DB 저장 완료] {RESTAURANTS_PREDICTIONS_TABLE} 테이블에 {saved_cnt:,}행 UPSERT 완료")
+    saved_cnt, deleted_cnt = save_restaurants_predictions_to_mysql(
+        db_config,
+        long_df,
+        cleanup_stale=CLEANUP_STALE_ROWS,
+    )
+    print(
+        f"\n[DB 저장 완료] {RESTAURANTS_PREDICTIONS_TABLE} 테이블에 "
+        f"{saved_cnt:,}행 UPSERT | 오래된 행 {deleted_cnt:,}행 삭제"
+    )
 
     summary_df = build_store_summary(long_df)
 
     if SAVE_LOCAL_CSV:
+        OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
         long_df.to_csv(OUT_LONG_CSV, index=False, encoding="utf-8-sig")
         summary_df.to_csv(OUT_SUMMARY_CSV, index=False, encoding="utf-8-sig")
         print(f"[CSV 백업 완료] {OUT_LONG_CSV} ({len(long_df):,}행), {OUT_SUMMARY_CSV} ({len(summary_df):,}행)")
