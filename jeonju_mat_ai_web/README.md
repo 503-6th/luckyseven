@@ -18,17 +18,16 @@ jeonju_mat_ai_web/
 │   ├── css/style.css        # 디자인 시스템 및 반응형 스타일
 │   └── js/app.js            # 필터·검색·차트·리뷰·공유·저장·랭킹·현황 연동
 ├── requirements.txt
-└── .env.example
 ```
 
 ## 2. 설치 및 실행
 
 ```bash
-pip install -r requirements.txt
-# 기존 .env 파일이 있는 폴더에 두거나 .env.example을 복사해 수정하세요.
-cp .env.example .env
-python app.py
+.\.venv\Scripts\python.exe -m pip install -r .\jeonju_mat_ai_web\requirements.txt
+.\.venv\Scripts\python.exe .\jeonju_mat_ai_web\app.py
 ```
+
+명령은 프로젝트 루트에서 실행합니다. DB 설정은 프로젝트 루트의 `.env`를 사용합니다.
 
 브라우저에서 아래 주소로 접속합니다.
 - `http://127.0.0.1:8000/` (또는 `http://127.0.0.1:8000/board_fin.html`)
@@ -38,17 +37,19 @@ python app.py
 | 테이블 | 활용 위치 |
 | --- | --- |
 | `restaurants` | 매장 기본 정보, 카테고리 칩, 검색, 좌표 |
-| `restaurant_information` | 이미지 URL, 전화, 영업시간, 주차, 설명, 외부 링크, 좌표, 가격대 보조 |
-| `menus` | 대표 메뉴 칩 목록, 메뉴 기반 가격대(`MIN~MAX원`), 메뉴명 검색 |
+| `restaurant_information` | 스키마에 따라 상세 필드 또는 여러 `information_text` 항목 |
+| `menus` | 등록 메뉴 칩 목록, 메뉴 기반 가격대(`MIN~MAX원`), 메뉴명 검색 |
 | `reviews` | 리뷰 목록, 원문 키워드 검색, 별점 평균, 리뷰 건수 |
 | `review_predictions` | 리뷰별 6개 속성(`맛/가성비/위생/서비스/인원/분위기`) 라벨 배지 및 도넛 차트 집계 |
 | `restaurants_predictions` | 2축·2단계 태그(`대표/일반/기본/미통과`), 인원수 필터, 종합 점수, 태그별 랭킹 |
 | `reaction_types` | 방문자 반응 키워드 마스터 라벨 매핑 |
 | `reaction_summary` | 매장별 방문자 반응/키워드 막대 집계 및 핵심 키워드 KPI |
 | `review_reactions` | 개별 리뷰에 달린 반응 태그 배지 |
-| `analysis_results` | 추가 분석 결과 점수/키워드 보조 및 데이터 현황 탭 미리보기 |
+| `analysis_results` | 업체별 분석 점수 및 데이터 현황 탭 미리보기 |
 | `restaurant_collection_state` | 매장 상세 수집 상태 표시 및 데이터 현황 모니터링 |
 | `collection_migrations` | 데이터 현황 탭 마이그레이션 이력 모니터링 |
+
+현재 크롤러 스키마에서는 리뷰 작성자(`reviews.reviewer_name`), 메뉴 설명(`menus.menu_content`), 업체 상세 문구(`restaurant_information.information_text`), 두 종류의 반응 수(`reaction_summary.review_reaction_count`, `naver_reaction_count`)를 매핑합니다. 상세 문구는 여러 행을 모두 읽고 반응 합계는 네이버 수와 수집 리뷰 수를 함께 제공합니다. `restaurants_predictions`는 `aiservice/03_aggregate_and_validate.py`가 생성하며, 이 테이블이 없으면 해당 태그 추천·랭킹은 비어 있습니다.
 
 ## 4. 컬럼명이 다를 때 맞추는 방법
 

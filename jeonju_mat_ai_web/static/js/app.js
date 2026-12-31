@@ -32,6 +32,7 @@
 
   const $ = (id) => document.getElementById(id);
 
+  // xss 방지용 escape
   function escapeHtml(val) {
     if (val === null || val === undefined) return "";
     return String(val)
@@ -42,6 +43,7 @@
       .replaceAll("'", "&#39;");
   }
 
+  // ---------------- Toast ----------------
   function showToast(msg) {
     const el = $("toast");
     el.textContent = msg;
@@ -50,6 +52,7 @@
     showToast._t = setTimeout(() => el.classList.add("hidden"), 2300);
   }
 
+  // ---------------- Local Storage ----------------
   function getSavedIds() {
     try {
       return new Set(JSON.parse(localStorage.getItem("jeonju_mat_ai_saved") || "[]"));
@@ -67,6 +70,7 @@
     return s.has(key);
   }
 
+  // ---------------- Formatters ----------------
   function pct(val) {
     if (val === null || val === undefined || Number.isNaN(Number(val))) return "-";
     return `${(Number(val) * 100).toFixed(1)}%`;
@@ -77,6 +81,7 @@
     return Number(val).toFixed(digits);
   }
 
+  // ---------------- API ----------------
   async function apiGet(url) {
     const res = await fetch(url);
     const data = await res.json();
@@ -100,6 +105,7 @@
   async function initApp() {
     bindEvents();
     try {
+      // DB 연결 상태 확인
       const health = await apiGet("/api/health");
       $("db-status-dot").classList.add(health.ok ? "ok" : "err");
       $("db-status-text").textContent = health.ok
@@ -112,6 +118,7 @@
     }
 
     try {
+      // 메타 정보 로드
       const meta = await apiGet("/api/meta");
       state.meta = meta;
       const st = meta.stats || {};
@@ -123,9 +130,12 @@
         `<span>연동 테이블 <strong>${(meta.tables_present || []).length}/12</strong>개</span>`,
       ].join("");
 
+
+      // 필터 select box 및 카테고리 칩 렌더링
       populateSelects(meta);
       renderCategoryChips(meta.categories || []);
 
+      // 공유 링크(place_id)로 접근 시 해당 매장 상세 조회
       const params = new URLSearchParams(window.location.search);
       const sharedId = params.get("place_id");
       if (sharedId) {
@@ -308,6 +318,10 @@
       if (info.amenities) pills.push(`편의: ${info.amenities}`);
       if (info.visitor_review_count !== undefined) pills.push(`방문자 리뷰: ${Number(info.visitor_review_count).toLocaleString()}`);
       if (info.blog_review_count !== undefined) pills.push(`블로그 리뷰: ${Number(info.blog_review_count).toLocaleString()}`);
+      (info.information_items || []).slice(0, 8).forEach((item) => {
+        const text = String(item);
+        pills.push(text.length > 100 ? `${text.slice(0, 97)}...` : text);
+      });
       $("d-info-pills").innerHTML = pills.map((p) => `<span class="info-pill">${escapeHtml(p)}</span>`).join("");
 
       const descEl = $("d-description");
@@ -354,7 +368,8 @@
       $("d-price-range").textContent = pr.text || "미등록";
       $("d-price-source").textContent = pr.source === "menus"
         ? "menus 테이블 실가격 기준"
-        : pr.source === "restaurant_information" ? "restaurant_information 기준" : "가격 데이터 미등록";
+        : pr.source === "restaurant_information" ? "restaurant_information 기준"
+          : pr.source === "restaurants" ? "restaurants 테이블 기준" : "가격 데이터 미등록";
       $("d-category").textContent = r.category || "미분류";
 
       const cs = data.collection_state;
@@ -391,13 +406,16 @@
         $("d-reactions").innerHTML = reacts
           .map((x) => {
             const w = Math.max(4, Math.round((Number(x.count || 0) / maxCnt) * 100));
+            const countText = x.naver_count !== null && x.naver_count !== undefined
+              ? `네이버 ${Number(x.naver_count).toLocaleString()} · 리뷰 ${Number(x.review_count || 0).toLocaleString()}`
+              : Number(x.count || 0).toLocaleString();
             return `
               <div class="reaction-row">
                 <div class="reaction-bar-wrap">
                   <div class="reaction-bar-fill" style="width:${w}%"></div>
                   <span class="reaction-bar-text">${escapeHtml(x.label)}</span>
                 </div>
-                <span class="reaction-cnt">${Number(x.count || 0).toLocaleString()}</span>
+                <span class="reaction-cnt">${escapeHtml(countText)}</span>
               </div>
             `;
           })

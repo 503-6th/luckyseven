@@ -8,7 +8,7 @@
 - 업체 정보, 메뉴, 상세 정보, 리뷰 및 리뷰 반응 수집
 - 수집 상태와 리뷰 중복을 DB에서 관리하고 JSON 백업 생성
 - 업체·리뷰 통계, 반응별 분석 및 마스킹 리뷰 샘플 생성
-- Flask 리포트 보드를 내부 네트워크에 제공
+- Flask 기반 추천 리포트·태그 랭킹·DB 현황 보드 제공
 
 ## 빠른 시작
 
@@ -50,10 +50,11 @@ MySQL 서버와 프로젝트에 필요한 테이블이 준비되어 있어야 �
 리포트 서버:
 
 ```powershell
-.\.venv\Scripts\python.exe -m data.report_api
+.\.venv\Scripts\python.exe -m pip install -r .\jeonju_mat_ai_web\requirements.txt
+.\.venv\Scripts\python.exe .\jeonju_mat_ai_web\app.py
 ```
 
-서버 컴퓨터에서는 `http://127.0.0.1:8000/`, 내부망의 다른 사용자는 `http://<서버 IPv4 주소>:8000/`으로 접속합니다. 외부 PC 접속이 안 되면 서버 Windows 방화벽에서 개인 네트워크의 TCP 8000 인바운드를 허용하세요.
+웹 보드는 `jeonju_mat_ai_web/app.py`가 제공하며, 이전 단일 리포트 서버인 `data.report_api` 대신 사용합니다. 기본 접속 주소는 `http://127.0.0.1:8000/`입니다. 다른 PC에서 접속하려면 `.env`에 `APP_HOST=0.0.0.0`을 설정하고 신뢰할 수 있는 내부 네트워크에서만 실행하세요.
 
 ## 문서
 
