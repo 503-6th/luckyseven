@@ -13,12 +13,20 @@ from sklearn.model_selection import train_test_split
 from sklearn.metrics import f1_score
 from tqdm import tqdm
 
+from text_preprocess import (
+    DEFAULT_PREPROCESS_MODE,
+    PREPROCESS_VERSION,
+    clean_review_text,
+    is_valid_review_text,
+)
+
 # ==========================================
 # 1. 하이퍼파라미터 및 라벨 매핑 설정
 # ==========================================
 MODEL_NAME = "beomi/KcELECTRA-base-v2022"
 CSV_PATH = "학습데이터_수정.csv"
 SAVE_DIR = "./kcelectra-base-v2022"
+PREPROCESS_MODE = DEFAULT_PREPROCESS_MODE  # "new_only" 또는 "all_emoji"
 
 TARGET_COLS = ["맛", "가성비", "위생", "서비스", "인원", "분위기"]
 
@@ -34,7 +42,7 @@ LABEL2ID_MAP = {
         "3~4인(가족)": 3,
         "5인 이상(동호회)": 4,
     },
-    "분위기": {"알 수 없음": 0, "조용": 1, "번잡": 2}
+    "분위기": {"알 수 없음": 0, "조용": 1, "번잡": 2},
 }
 
 ID2LABEL_MAP = {
@@ -49,25 +57,49 @@ EPOCHS = 10
 LEARNING_RATE = 3e-5
 SEED = 42
 
+
 def seed_everything(seed=SEED):
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
     torch.cuda.manual_seed_all(seed)
 
+
 seed_everything()
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-print(f"사용 장치: {device}")
+print(f"사용 장치: {device} | 전처리 모드: {PREPROCESS_MODE} (v{PREPROCESS_VERSION})")
 
 # ==========================================
 # 2. 데이터 로드 및 전처리
 # ==========================================
 try:
-    df = pd.read_csv(CSV_PATH, encoding="utf-8")
+    df = pd.read_csv(CSV_PATH, encoding="utf-8-sig")
 except UnicodeDecodeError:
     df = pd.read_csv(CSV_PATH, encoding="cp949")
 
 df = df.dropna(subset=["리뷰텍스트"] + TARGET_COLS).reset_index(drop=True)
+
+# 02_analyze_reviews_db.py와 동일한 유효성 검사 및 텍스트 정리
+before_valid = len(df)
+valid_mask = df["리뷰텍스트"].map(lambda t: is_valid_review_text(t, skip_symbol_only=True)[0])
+df = df[valid_mask].reset_index(drop=True)
+removed_invalid = before_valid - len(df)
+
+df["cleaned_text"] = df["리뷰텍스트"].astype(str).map(
+    lambda t: clean_review_text(t, mode=PREPROCESS_MODE)
+)
+
+# 전처리 결과 기준 중복 제거 (학습/검증 데이터 누수 방지)
+before_dedup = len(df)
+df = df.drop_duplicates(subset=["cleaned_text"], keep="first").reset_index(drop=True)
+removed_dup = before_dedup - len(df)
+print(
+    f"전처리 필터링: 무효 텍스트 {removed_invalid}건 제거 | "
+    f"중복 텍스트 {removed_dup}건 제거 | 최종 {len(df)}건"
+)
+
+if df.empty:
+    raise ValueError("전처리 후 남은 유효 학습 데이터가 없습니다.")
 
 for col in TARGET_COLS:
     df[col] = df[col].astype(str).str.strip().map(LABEL2ID_MAP[col])
@@ -81,6 +113,7 @@ train_df, val_df = train_test_split(
 train_df = train_df.reset_index(drop=True)
 val_df = val_df.reset_index(drop=True)
 
+
 # 컬럼별 클래스 불균형 보정 가중치 계산
 def compute_class_weights(dataframe, col, num_classes):
     counts = np.bincount(dataframe[col].values, minlength=num_classes)
@@ -88,6 +121,7 @@ def compute_class_weights(dataframe, col, num_classes):
     weights = len(dataframe) / (num_classes * safe_counts)
     weights = np.clip(weights, 0.5, 3.0)
     return torch.tensor(weights, dtype=torch.float32).to(device)
+
 
 aspect_weights = {
     col: compute_class_weights(train_df, col, NUM_CLASSES_MAP[col])
@@ -99,9 +133,10 @@ aspect_weights = {
 # ==========================================
 tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME)
 
+
 class ReviewABSADataset(Dataset):
-    def __init__(self, dataframe, tokenizer, max_len):
-        self.texts = dataframe["리뷰텍스트"].astype(str).tolist()
+    def __init__(self, dataframe, tokenizer, max_len, text_col="cleaned_text"):
+        self.texts = dataframe[text_col].astype(str).tolist()
         self.labels = dataframe[TARGET_COLS].values
         self.tokenizer = tokenizer
         self.max_len = max_len
@@ -115,16 +150,25 @@ class ReviewABSADataset(Dataset):
             truncation=True,
             max_length=self.max_len,
             padding="max_length",
-            return_tensors="pt"
+            return_tensors="pt",
         )
         return {
             "input_ids": encoding["input_ids"].squeeze(0),
             "attention_mask": encoding["attention_mask"].squeeze(0),
-            "labels": torch.tensor(self.labels[idx], dtype=torch.long)
+            "labels": torch.tensor(self.labels[idx], dtype=torch.long),
         }
 
-train_loader = DataLoader(ReviewABSADataset(train_df, tokenizer, MAX_LEN), batch_size=BATCH_SIZE, shuffle=True)
-val_loader = DataLoader(ReviewABSADataset(val_df, tokenizer, MAX_LEN), batch_size=BATCH_SIZE, shuffle=False)
+
+train_loader = DataLoader(
+    ReviewABSADataset(train_df, tokenizer, MAX_LEN),
+    batch_size=BATCH_SIZE,
+    shuffle=True,
+)
+val_loader = DataLoader(
+    ReviewABSADataset(val_df, tokenizer, MAX_LEN),
+    batch_size=BATCH_SIZE,
+    shuffle=False,
+)
 
 # ==========================================
 # 4. Multi-Head KcELECTRA 모델 정의
@@ -135,16 +179,19 @@ class KcElectraMultiAspectClassifier(nn.Module):
         self.config = ElectraConfig.from_pretrained(model_name)
         self.electra = ElectraModel.from_pretrained(model_name, config=self.config)
         self.dropout = nn.Dropout(dropout_rate)
-        self.heads = nn.ModuleDict({
-            col: nn.Linear(self.config.hidden_size, num_classes)
-            for col, num_classes in num_classes_map.items()
-        })
+        self.heads = nn.ModuleDict(
+            {
+                col: nn.Linear(self.config.hidden_size, num_classes)
+                for col, num_classes in num_classes_map.items()
+            }
+        )
 
     def forward(self, input_ids, attention_mask):
         outputs = self.electra(input_ids=input_ids, attention_mask=attention_mask)
         cls_output = self.dropout(outputs.last_hidden_state[:, 0, :])
         logits = {col: self.heads[col](cls_output) for col in self.heads.keys()}
         return logits
+
 
 model = KcElectraMultiAspectClassifier(MODEL_NAME, NUM_CLASSES_MAP).to(device)
 
@@ -160,11 +207,8 @@ scheduler = get_linear_schedule_with_warmup(
     optimizer, num_warmup_steps=int(total_steps * 0.1), num_training_steps=total_steps
 )
 
-best_macro_f1 = 0.0
+best_macro_f1 = -1.0
 os.makedirs(SAVE_DIR, exist_ok=True)
-
-with open(os.path.join(SAVE_DIR, "label_maps.json"), "w", encoding="utf-8") as f:
-    json.dump({"LABEL2ID_MAP": LABEL2ID_MAP, "NUM_CLASSES_MAP": NUM_CLASSES_MAP}, f, ensure_ascii=False, indent=2)
 
 for epoch in range(1, EPOCHS + 1):
     model.train()
@@ -208,27 +252,44 @@ for epoch in range(1, EPOCHS + 1):
     }
     avg_macro_f1 = np.mean(list(f1_scores.values()))
 
-    print(f"[Epoch {epoch}/{EPOCHS}] Loss: {train_loss/len(train_loader):.4f} | "
-          f"Avg Macro F1: {avg_macro_f1:.4f} | "
-          + " / ".join([f"{c}: {f1_scores[c]:.3f}" for c in TARGET_COLS]))
+    print(
+        f"[Epoch {epoch}/{EPOCHS}] Loss: {train_loss / len(train_loader):.4f} | "
+        f"Avg Macro F1: {avg_macro_f1:.4f} | "
+        + " / ".join([f"{c}: {f1_scores[c]:.3f}" for c in TARGET_COLS])
+    )
 
     if avg_macro_f1 > best_macro_f1:
         best_macro_f1 = avg_macro_f1
         torch.save(model.state_dict(), os.path.join(SAVE_DIR, "best_model.pt"))
+        model.config.save_pretrained(SAVE_DIR)
         tokenizer.save_pretrained(SAVE_DIR)
+        with open(os.path.join(SAVE_DIR, "label_maps.json"), "w", encoding="utf-8") as f:
+            json.dump(
+                {
+                    "LABEL2ID_MAP": LABEL2ID_MAP,
+                    "NUM_CLASSES_MAP": NUM_CLASSES_MAP,
+                    "PREPROCESS_MODE": PREPROCESS_MODE,
+                    "PREPROCESS_VERSION": PREPROCESS_VERSION,
+                },
+                f,
+                ensure_ascii=False,
+                indent=2,
+            )
         print(f"  --> 최고 성능 모델 저장 완료 (Avg Macro F1: {best_macro_f1:.4f})")
+
 
 # ==========================================
 # 6. 새로운 식당 리뷰 분석(추론) 함수
 # ==========================================
-def predict_review(text, model, tokenizer):
+def predict_review(text, model, tokenizer, preprocess_mode=PREPROCESS_MODE):
     model.eval()
+    cleaned = clean_review_text(text, mode=preprocess_mode)
     encoding = tokenizer(
-        text,
+        cleaned,
         truncation=True,
         max_length=MAX_LEN,
         padding="max_length",
-        return_tensors="pt"
+        return_tensors="pt",
     )
     input_ids = encoding["input_ids"].to(device)
     attention_mask = encoding["attention_mask"].to(device)
@@ -242,11 +303,14 @@ def predict_review(text, model, tokenizer):
         pred_id = int(np.argmax(probs))
         results[col] = {
             "판정": ID2LABEL_MAP[col][pred_id],
-            "신뢰도": round(float(probs[pred_id]), 4)
+            "신뢰도": round(float(probs[pred_id]), 4),
         }
     return results
 
-model.load_state_dict(torch.load(os.path.join(SAVE_DIR, "best_model.pt"), map_location=device))
+
+model.load_state_dict(
+    torch.load(os.path.join(SAVE_DIR, "best_model.pt"), map_location=device, weights_only=True)
+)
 
 sample_reviews = [
     "부모님 모시고 가족 외식으로 갔는데 고기 육즙이 살아있고 정말 맛있었어요!",
@@ -272,7 +336,7 @@ sample_reviews = [
     "국밥에서 비린내가 너무 남",
     "와 치킨이 맛이 없을 수도 있구나 이 집은 치킨무가 제일 맛있음",
     "추석대목이라지만 상이 진짜 행주질 대충 해주시는데 닦인 상에 고춧가루가 ㅜㅜ 갈비탕 고기도 퍽퍽해요",
-    "너무 오래간만에 찾은 힐링 맛집 🌸 아주 진한 국물 맛이 일품인 칼국수, 새콤달콤매콤 쫄면, 고소한 누룽밥도 같이 먹는 돌솥비빔밥 😋 푸짐한 양에 마음까지 푸근해지는데 사장님 두분의 따스한 반김에 입가에 미소가 떠나지않는 식사까지 ! 분명 밥먹으러왔는데 힐링하고 갑니다 :) 감사합니다 🥰 다음번에는 같이 못 간 가족구성원 한명 꼭 데리고 갈게요 ! 감기 조심하세요 :)"
+    "너무 오래간만에 찾은 힐링 맛집 🌸 아주 진한 국물 맛이 일품인 칼국수, 새콤달콤매콤 쫄면, 고소한 누룽밥도 같이 먹는 돌솥비빔밥 😋 푸짐한 양에 마음까지 푸근해지는데 사장님 두분의 따스한 반김에 입가에 미소가 떠나지않는 식사까지 ! 분명 밥먹으러왔는데 힐링하고 갑니다 :) 감사합니다 🥰 다음번에는 같이 못 간 가족구성원 한명 꼭 데리고 갈게요 ! 감기 조심하세요 :)",
 ]
 
 print("\n=== 신규 리뷰 분석 테스트 ===")

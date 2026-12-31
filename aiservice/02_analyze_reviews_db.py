@@ -3,11 +3,12 @@
 # - 역할: MySQL(restaurant_db)에서 리뷰를 조회해 01_fine_tuning_Kc.py로 학습한
 #         KcELECTRA 모델(./kcelectra-base-v2022)로 6개 속성을 일괄 추론하고,
 #         결과(6개 속성 라벨 및 확신도 *_conf)를 review_predictions 테이블에 UPSERT 및 JSON/CSV로 저장합니다.
-#         (결측치/기호만 있는 스킵 리뷰는 blacklist.json으로 별도 저장)
+#         (결측치/기호만 있는 스킵 리뷰는 blacklist.json으로 별도 관리)
 # - 필요 패키지: pip install numpy pandas tqdm transformers torch pymysql python-dotenv
-# 50행 테스트 실행 python 02_analyze_reviews_db.py --limit 50
-# 특정 매장만 분석 python 02_analyze_reviews_db.py --place-id 12345678
-# 전체 분석 python 02_analyze_reviews_db.py --batch-size 32
+# 50행 테스트 실행: python 02_analyze_reviews_db.py --limit 50
+# 특정 매장만 분석: python 02_analyze_reviews_db.py --place-id 12345678
+# 증분 분석:       python 02_analyze_reviews_db.py --only-unpredicted --batch-size 32
+# 전체 분석:       python 02_analyze_reviews_db.py --batch-size 32
 # ============================================================================
 
 import argparse
@@ -18,25 +19,38 @@ import random
 import re
 import sys
 from collections import defaultdict
-from typing import Any, Dict, List, Optional, Tuple
+from datetime import datetime
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 import numpy as np
 import pandas as pd
 import pymysql
-import pymysql.cursors
 import torch
 import torch.nn as nn
-from dotenv import load_dotenv
 from tqdm import tqdm
 from transformers import AutoTokenizer, ElectraConfig, ElectraModel
+
+from db_utils import (
+    DEFAULT_ENV_FILE,
+    PLACE_ID_SQL_EXPR,
+    PREDICTIONS_TABLE,
+    execute_upsert_batches,
+    load_db_config,
+    mysql_connection,
+    normalize_place_id,
+)
+from text_preprocess import (
+    DEFAULT_PREPROCESS_MODE,
+    PREPROCESS_VERSION,
+    VALID_PREPROCESS_MODES,
+    clean_review_text,
+    get_skip_reason,
+)
 
 DEFAULT_MODEL_NAME = "beomi/KcELECTRA-base-v2022"
 DEFAULT_MODEL_DIR = "./kcelectra-base-v2022"
 DEFAULT_OUTPUT_DIR = "outputs"
-DEFAULT_ENV_FILE = ".env"
 DEFAULT_MAX_LEN = 256
-PREDICTIONS_TABLE = "review_predictions"
-TEXT_VALID_PATTERN = re.compile(r"[가-힣ㄱ-ㅎㅏ-ㅣa-zA-Z0-9]")
 
 # label_maps.json 한글 속성명 -> review_predictions 테이블 컬럼명 매핑
 ASPECT_TO_DB_COL: Dict[str, str] = {
@@ -78,50 +92,6 @@ CREATE TABLE IF NOT EXISTS {PREDICTIONS_TABLE} (
 ) CHARACTER SET utf8mb4
 """
 
-MODIFIER_RE = re.compile(
-    r"[\U0001F3FB-\U0001F3FF\u200D\uFE0E\uFE0F\u20E3\u0300-\u036F]+"
-)
-NEW_EMOJI_ZWJ_SEQ_RE = re.compile(
-    r"[\U0001F000-\U0001FAFF\u2600-\u27BF][\U0001F3FB-\U0001F3FF\uFE0F]*"
-    r"(?:\u200D[\U0001FA70-\U0001FAFF\U0001F979\u2194\u2195\u2640\u2642][\uFE0F]*)+"
-)
-NEW_EMOJI_RE = re.compile(
-    r"[\U0001FA70-\U0001FAFF\U0001F979\U0001F90C-\U0001F90F\U0001F9E1]+"
-)
-ALL_EMOJI_ZWJ_RE = re.compile(
-    r"[\U0001F000-\U0001FAFF\u2600-\u27BF][\U0001F3FB-\U0001F3FF\uFE0F]*"
-    r"(?:\u200D[\U0001F000-\U0001FAFF\u2194\u2195\u2600-\u27BF][\uFE0F]*)+"
-)
-ALL_EMOJI_RE = re.compile(
-    r"[\U0001F1E6-\U0001F1FF\U0001F300-\U0001FAFF\U0001F000-\U0001F0FF"
-    r"\u2600-\u27BF\u2300-\u23FF\u2B00-\u2BFF]+"
-)
-MULTI_SPACE_RE = re.compile(r"[ \t]+")
-PUNCT_SPACE_RE = re.compile(r"\s+([.,!?~])")
-
-
-def clean_review_text(text: str, mode: str = "new_only") -> str:
-    """KcELECTRA 토크나이징 전 신형 이모지(또는 전체 이모지)를 제거합니다."""
-    if not isinstance(text, str):
-        return ""
-    if mode == "new_only":
-        s = NEW_EMOJI_ZWJ_SEQ_RE.sub(" ", text)
-        s = NEW_EMOJI_RE.sub(" ", s)
-        s = MODIFIER_RE.sub("", s)
-    elif mode == "all_emoji":
-        s = ALL_EMOJI_ZWJ_RE.sub(" ", text)
-        s = ALL_EMOJI_RE.sub(" ", s)
-        s = MODIFIER_RE.sub("", s)
-    else:
-        raise ValueError(f"Unknown mode: {mode}")
-
-    lines = [
-        PUNCT_SPACE_RE.sub(r"\1", MULTI_SPACE_RE.sub(" ", line).strip())
-        for line in s.splitlines()
-    ]
-    cleaned = "\n".join(lines).strip()
-    return cleaned if cleaned else text.strip()
-
 
 # ==========================================
 # 유틸리티 함수
@@ -161,15 +131,88 @@ def to_str(value: Any) -> str:
     return "" if value is None else str(value)
 
 
-def is_valid_review_text(raw_text: Any, skip_symbol_only: bool = True) -> Tuple[bool, str]:
-    if raw_text is None:
-        return False, ""
-    text = str(raw_text).strip()
-    if not text or text == "NoneData":
-        return False, ""
-    if skip_symbol_only and not TEXT_VALID_PATTERN.search(text):
-        return False, ""
-    return True, text
+def resolve_run_output_dir(args: argparse.Namespace) -> Tuple[str, bool]:
+    """부분/드라이런 실행 시 기존 전체 출력 파일을 덮어쓰지 않도록 실행별 하위 경로를 반환합니다."""
+    tags: List[str] = []
+    if args.only_unpredicted:
+        tags.append("unpredicted")
+    if args.place_id:
+        safe_pid = re.sub(r"[^0-9A-Za-z_-]+", "_", args.place_id.strip())
+        tags.append(f"place_{safe_pid}")
+    if args.limit is not None:
+        tags.append(f"limit_{args.limit}")
+    if args.skip_db_write:
+        tags.append("dryrun")
+
+    if not tags:
+        return args.output_dir, False
+
+    ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+    return os.path.join(args.output_dir, "runs", f"{ts}_{'_'.join(tags)}"), True
+
+
+def load_blacklist_map(path: str) -> Dict[str, Dict[str, Any]]:
+    """기존 blacklist.json(리스트 형식)을 review_id 키 딕셔너리로 로드합니다."""
+    if not os.path.exists(path):
+        return {}
+    try:
+        raw = load_json(path)
+    except (OSError, json.JSONDecodeError, ValueError) as exc:
+        print(f"[WARNING] 블랙리스트 파일('{path}') 읽기 실패, 무시하고 진행합니다: {exc}")
+        return {}
+
+    result: Dict[str, Dict[str, Any]] = {}
+    if isinstance(raw, list):
+        for item in raw:
+            if isinstance(item, dict) and item.get("review_id") is not None:
+                result[str(item["review_id"])] = item
+    elif isinstance(raw, dict):
+        for key, item in raw.items():
+            if isinstance(item, dict):
+                result[str(item.get("review_id", key))] = item
+    return result
+
+
+def update_blacklist_file(
+    path: str,
+    existing_map: Dict[str, Dict[str, Any]],
+    skipped_reviews: List[Dict[str, Any]],
+    recovered_ids: Set[str],
+    replace: bool,
+) -> Optional[int]:
+    """공용 blacklist.json을 교체(전체 실행) 또는 병합(부분 실행)합니다."""
+    if replace:
+        new_map = {str(item["review_id"]): item for item in skipped_reviews}
+        changed = bool(new_map) or os.path.exists(path)
+    else:
+        new_map = dict(existing_map)
+        changed = False
+        for rid in recovered_ids:
+            if rid in new_map:
+                del new_map[rid]
+                changed = True
+        for item in skipped_reviews:
+            rid = str(item["review_id"])
+            if new_map.get(rid) != item:
+                new_map[rid] = item
+                changed = True
+
+    if not changed:
+        return None
+
+    parent = os.path.dirname(path)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+    sorted_items = sorted(
+        new_map.values(),
+        key=lambda r: (
+            (0, int(r["review_id"]))
+            if str(r.get("review_id", "")).isdigit()
+            else (1, str(r.get("review_id", "")))
+        ),
+    )
+    save_json(path, sorted_items)
+    return len(sorted_items)
 
 
 # ==========================================
@@ -202,77 +245,38 @@ class KcElectraMultiAspectClassifier(nn.Module):
 
 
 # ==========================================
-# MySQL 연결 / 조회 / 테이블 생성 / UPSERT
+# MySQL 조회 / 테이블 생성 / UPSERT
 # ==========================================
-def load_db_config(env_file: str) -> Dict[str, Any]:
-    load_dotenv(env_file)
-    raw_port = os.getenv("dbport", "3306").strip() or "3306"
-    try:
-        port = int(raw_port)
-    except ValueError as exc:
-        raise ValueError(f"dbport 값이 정수가 아닙니다: {raw_port!r}") from exc
-
-    db_config: Dict[str, Any] = {
-        "host": os.getenv("host", "").strip(),
-        "port": port,
-        "user": os.getenv("user", "").strip(),
-        "password": os.getenv("password", ""),
-        "database": os.getenv("dbname", "restaurant_db").strip(),
-    }
-    if not db_config["host"] or not db_config["user"] or not db_config["database"]:
-        raise ValueError(f"{env_file} 파일에 host, user, dbname를 설정하세요.")
-    return db_config
-
-
-def connect_mysql(
-    db_config: Dict[str, Any],
-    read_timeout: int = 120,
-    write_timeout: int = 120,
-) -> pymysql.connections.Connection:
-    return pymysql.connect(
-        host=db_config["host"],
-        port=db_config["port"],
-        user=db_config["user"],
-        password=db_config["password"],
-        database=db_config["database"],
-        charset="utf8mb4",
-        cursorclass=pymysql.cursors.DictCursor,
-        connect_timeout=10,
-        read_timeout=read_timeout,
-        write_timeout=write_timeout,
-    )
-
-
 def ensure_predictions_table(db_config: Dict[str, Any]) -> None:
-    conn = connect_mysql(db_config)
     try:
-        with conn.cursor() as cursor:
-            cursor.execute(CREATE_PREDICTIONS_TABLE_SQL)
-            cursor.execute(f"SHOW COLUMNS FROM `{PREDICTIONS_TABLE}`")
-            existing_cols = {row["Field"].lower() for row in cursor.fetchall()}
+        with mysql_connection(db_config) as conn:
+            with conn.cursor() as cursor:
+                cursor.execute(CREATE_PREDICTIONS_TABLE_SQL)
+                cursor.execute(f"SHOW COLUMNS FROM `{PREDICTIONS_TABLE}`")
+                existing_cols = {row["Field"].lower() for row in cursor.fetchall()}
 
-            alter_clauses: List[str] = []
-            added_cols: List[str] = []
-            for aspect, conf_col in ASPECT_TO_CONF_COL.items():
-                if conf_col.lower() not in existing_cols:
-                    label_col = ASPECT_TO_DB_COL[aspect]
-                    if label_col.lower() in existing_cols:
-                        alter_clauses.append(
-                            f"ADD COLUMN {conf_col} DOUBLE NULL AFTER {label_col}"
-                        )
-                    else:
-                        alter_clauses.append(f"ADD COLUMN {conf_col} DOUBLE NULL")
-                    added_cols.append(conf_col)
+                alter_clauses: List[str] = []
+                added_cols: List[str] = []
+                for aspect, conf_col in ASPECT_TO_CONF_COL.items():
+                    if conf_col.lower() not in existing_cols:
+                        label_col = ASPECT_TO_DB_COL[aspect]
+                        if label_col.lower() in existing_cols:
+                            alter_clauses.append(
+                                f"ADD COLUMN {conf_col} DOUBLE NULL AFTER {label_col}"
+                            )
+                        else:
+                            alter_clauses.append(f"ADD COLUMN {conf_col} DOUBLE NULL")
+                        added_cols.append(conf_col)
 
-            if alter_clauses:
-                cursor.execute(
-                    f"ALTER TABLE `{PREDICTIONS_TABLE}` " + ", ".join(alter_clauses)
-                )
-                print(
-                    f"[Schema] {PREDICTIONS_TABLE} 테이블에 확신도 컬럼 추가 완료: "
-                    + ", ".join(added_cols)
-                )
-        conn.commit()
+                if alter_clauses:
+                    cursor.execute(
+                        f"ALTER TABLE `{PREDICTIONS_TABLE}` " + ", ".join(alter_clauses)
+                    )
+                    print(
+                        f"[Schema] {PREDICTIONS_TABLE} 테이블에 확신도 컬럼 추가 완료: "
+                        + ", ".join(added_cols)
+                    )
+            conn.commit()
     except pymysql.err.OperationalError as exc:
         if exc.args and exc.args[0] == 1142:
             print(
@@ -280,8 +284,6 @@ def ensure_predictions_table(db_config: Dict[str, Any]) -> None:
                 "관리자 계정으로 테이블 또는 *_conf 컬럼을 먼저 추가한 뒤 다시 실행하세요."
             )
         raise
-    finally:
-        conn.close()
 
 
 def load_reviews_from_mysql(
@@ -289,140 +291,178 @@ def load_reviews_from_mysql(
     skip_symbol_only: bool = True,
     place_id_filter: Optional[str] = None,
     only_unpredicted: bool = False,
+    exclude_review_ids: Optional[Set[str]] = None,
     limit: Optional[int] = None,
-) -> Tuple[Dict[str, Dict[str, Any]], List[Dict[str, Any]], List[Dict[str, Any]]]:
-    # 실제 DESCRIBE 결과에 맞춰 테이블명·컬럼명만 조정하세요 (AS 뒤 별칭은 유지).
-    # reviews 테이블에 user, reaction 컬럼이 있다면 SELECT 절에 r.user, r.reaction을 추가하세요.
-    sql = """
-        SELECT
-            s.restaurant_id,
-            s.place_id,
-            s.name AS restaurant_name,
-            s.category,
-            s.address,
-            r.review_id,
-            r.review_text,
-            r.rating,
-            r.review_date
-        FROM restaurants AS s
-        LEFT JOIN reviews AS r
-            ON r.restaurant_id = s.restaurant_id
-    """
-    conditions: List[str] = []
-    params: List[Any] = []
-
-    if only_unpredicted:
-        conf_null_cond = " OR ".join(
-            f"rp.{conf_col} IS NULL" for conf_col in ASPECT_TO_CONF_COL.values()
-        )
-        sql += f"""
-        LEFT JOIN {PREDICTIONS_TABLE} AS rp
-            ON rp.review_id = r.review_id
-        """
-        conditions.append("r.review_id IS NOT NULL")
-        conditions.append(f"(rp.review_id IS NULL OR {conf_null_cond})")
-
-    if place_id_filter:
-        conditions.append("s.place_id = %s")
-        params.append(place_id_filter)
-
-    if conditions:
-        sql += " WHERE " + " AND ".join(conditions)
-
-    sql += " ORDER BY s.restaurant_id, r.review_id"
-
-    if limit is not None and limit > 0:
-        sql += " LIMIT %s"
-        params.append(int(limit))
-
-    conn = connect_mysql(db_config)
-    try:
-        with conn.cursor() as cursor:
-            cursor.execute(sql, params)
-            rows = cursor.fetchall()
-    finally:
-        # GPU/CPU 추론 중 MySQL 연결 유휴 타임아웃 방지를 위해 즉시 종료
-        conn.close()
-
+) -> Tuple[Dict[str, Dict[str, Any]], List[Dict[str, Any]], List[Dict[str, Any]], int]:
+    excluded_ids: Set[str] = exclude_review_ids or set()
     stores_meta: Dict[str, Dict[str, Any]] = {}
     reviews: List[Dict[str, Any]] = []
     skipped_reviews: List[Dict[str, Any]] = []
+    excluded_by_blacklist = 0
 
-    for row in rows:
-        raw_place_id = row.get("place_id")
-        if raw_place_id is None or str(raw_place_id).strip() == "":
-            raw_place_id = row.get("restaurant_id")
-        place_id = to_str(raw_place_id) or "unknown"
-        restaurant_name = to_str(row.get("restaurant_name")) or f"이름없음_{place_id}"
-        category = to_str(row.get("category"))
-        address = to_str(row.get("address"))
+    def process_rows(rows: List[Dict[str, Any]], enforce_valid_limit: bool) -> bool:
+        nonlocal excluded_by_blacklist
+        for row in rows:
+            raw_review_id = row.get("review_id")
+            if raw_review_id is not None and to_str(raw_review_id) in excluded_ids:
+                excluded_by_blacklist += 1
+                continue
 
-        if place_id not in stores_meta:
-            stores_meta[place_id] = {
-                "restaurant_id": row.get("restaurant_id"),
-                "place_id": place_id,
-                "restaurant_name": restaurant_name,
-                "category": category,
-                "address": address,
-                "total_raw_reviews": 0,
-                "valid_reviews": 0,
-                "skipped_reviews": 0,
-            }
+            place_id = normalize_place_id(row.get("place_id"), row.get("restaurant_id"))
+            restaurant_name = (
+                to_str(row.get("restaurant_name")).strip() or f"이름없음_{place_id}"
+            )
+            category = to_str(row.get("category"))
+            address = to_str(row.get("address"))
 
-        # LEFT JOIN 결과 리뷰가 없는 매장
-        raw_review_id = row.get("review_id")
-        if raw_review_id is None:
-            continue
-
-        stores_meta[place_id]["total_raw_reviews"] += 1
-
-        is_valid, text = is_valid_review_text(
-            row.get("review_text"),
-            skip_symbol_only=skip_symbol_only,
-        )
-        if not is_valid:
-            stores_meta[place_id]["skipped_reviews"] += 1
-            raw_text = row.get("review_text")
-            if raw_text is None or str(raw_text).strip() == "":
-                reason = "empty_or_null"
-            elif str(raw_text).strip() == "NoneData":
-                reason = "NoneData"
-            else:
-                reason = "symbol_only"
-
-            skipped_reviews.append(
-                {
-                    "review_id": to_str(raw_review_id),
-                    "place_id": place_id,
+            if place_id not in stores_meta:
+                stores_meta[place_id] = {
                     "restaurant_id": row.get("restaurant_id"),
+                    "place_id": place_id,
                     "restaurant_name": restaurant_name,
                     "category": category,
+                    "address": address,
+                    "total_raw_reviews": 0,
+                    "valid_reviews": 0,
+                    "skipped_reviews": 0,
+                }
+
+            # LEFT JOIN 결과 리뷰가 없는 매장 (전체 조회 모드)
+            if raw_review_id is None:
+                continue
+
+            stores_meta[place_id]["total_raw_reviews"] += 1
+
+            raw_text = row.get("review_text")
+            reason = get_skip_reason(raw_text, skip_symbol_only=skip_symbol_only)
+            if reason is not None:
+                stores_meta[place_id]["skipped_reviews"] += 1
+                skipped_reviews.append(
+                    {
+                        "review_id": to_str(raw_review_id),
+                        "place_id": place_id,
+                        "restaurant_id": row.get("restaurant_id"),
+                        "restaurant_name": restaurant_name,
+                        "category": category,
+                        "rating": to_str(row.get("rating")),
+                        "review_date": to_str(row.get("review_date")),
+                        "raw_text": None if raw_text is None else str(raw_text),
+                        "reason": reason,
+                    }
+                )
+                continue
+
+            text = str(raw_text).strip()
+            stores_meta[place_id]["valid_reviews"] += 1
+            reviews.append(
+                {
+                    "db_review_id": raw_review_id,
+                    "review_id": to_str(raw_review_id),
+                    "text_hash": hashlib.sha256(text.encode("utf-8")).hexdigest()[:16],
+                    "place_id": place_id,
+                    "restaurant_name": restaurant_name,
+                    "category": category,
+                    "user": to_str(row.get("user")),
                     "rating": to_str(row.get("rating")),
+                    "reaction": to_str(row.get("reaction")),
                     "review_date": to_str(row.get("review_date")),
-                    "raw_text": None if raw_text is None else str(raw_text),
-                    "reason": reason,
+                    "text": text,
                 }
             )
-            continue
+            if enforce_valid_limit and limit is not None and len(reviews) >= limit:
+                return True
+        return False
 
-        stores_meta[place_id]["valid_reviews"] += 1
-        reviews.append(
-            {
-                "db_review_id": raw_review_id,
-                "review_id": to_str(raw_review_id),
-                "text_hash": hashlib.sha256(text.encode("utf-8")).hexdigest()[:16],
-                "place_id": place_id,
-                "restaurant_name": restaurant_name,
-                "category": category,
-                "user": to_str(row.get("user")),
-                "rating": to_str(row.get("rating")),
-                "reaction": to_str(row.get("reaction")),
-                "review_date": to_str(row.get("review_date")),
-                "text": text,
-            }
-        )
+    # 실제 DESCRIBE 결과에 맞춰 테이블명·컬럼명만 조정하세요 (AS 뒤 별칭은 유지).
+    # reviews 테이블에 user, reaction 컬럼이 있다면 SELECT 절에 r.user, r.reaction을 추가하세요.
+    # GPU/CPU 추론 중 MySQL 연결 유휴 타임아웃 방지를 위해 조회 직후 자동 종료
+    with mysql_connection(db_config) as conn:
+        with conn.cursor() as cursor:
+            if only_unpredicted:
+                conf_null_cond = " OR ".join(
+                    f"rp.{conf_col} IS NULL" for conf_col in ASPECT_TO_CONF_COL.values()
+                )
+                base_conditions: List[str] = [
+                    f"(rp.review_id IS NULL OR {conf_null_cond})",
+                    "r.review_text IS NOT NULL",
+                    "TRIM(r.review_text) <> ''",
+                    "TRIM(r.review_text) <> 'NoneData'",
+                ]
+                base_params: List[Any] = []
+                if place_id_filter:
+                    base_conditions.append(f"{PLACE_ID_SQL_EXPR} = %s")
+                    base_params.append(place_id_filter.strip())
 
-    return stores_meta, reviews, skipped_reviews
+                fetch_size = min(max(limit * 2, 200), 1000) if limit is not None else 1000
+                last_review_id: Any = None
+
+                while True:
+                    page_conditions = list(base_conditions)
+                    page_params = list(base_params)
+                    if last_review_id is not None:
+                        page_conditions.append("r.review_id > %s")
+                        page_params.append(last_review_id)
+                    page_params.append(fetch_size)
+
+                    page_sql = f"""
+                        SELECT
+                            s.restaurant_id,
+                            s.place_id,
+                            s.name AS restaurant_name,
+                            s.category,
+                            s.address,
+                            r.review_id,
+                            r.review_text,
+                            r.rating,
+                            r.review_date
+                        FROM restaurants AS s
+                        INNER JOIN reviews AS r
+                            ON r.restaurant_id = s.restaurant_id
+                        LEFT JOIN {PREDICTIONS_TABLE} AS rp
+                            ON rp.review_id = r.review_id
+                        WHERE {" AND ".join(page_conditions)}
+                        ORDER BY r.review_id ASC
+                        LIMIT %s
+                    """
+                    cursor.execute(page_sql, page_params)
+                    rows = cursor.fetchall()
+                    if not rows:
+                        break
+                    last_review_id = rows[-1]["review_id"]
+                    reached_limit = process_rows(rows, enforce_valid_limit=True)
+                    if reached_limit or len(rows) < fetch_size:
+                        break
+            else:
+                sql = """
+                    SELECT
+                        s.restaurant_id,
+                        s.place_id,
+                        s.name AS restaurant_name,
+                        s.category,
+                        s.address,
+                        r.review_id,
+                        r.review_text,
+                        r.rating,
+                        r.review_date
+                    FROM restaurants AS s
+                    LEFT JOIN reviews AS r
+                        ON r.restaurant_id = s.restaurant_id
+                """
+                params: List[Any] = []
+                if place_id_filter:
+                    sql += f" WHERE {PLACE_ID_SQL_EXPR} = %s"
+                    params.append(place_id_filter.strip())
+
+                sql += " ORDER BY s.restaurant_id, r.review_id"
+                if limit is not None and limit > 0:
+                    sql += " LIMIT %s"
+                    params.append(int(limit))
+
+                cursor.execute(sql, params)
+                rows = cursor.fetchall()
+                process_rows(rows, enforce_valid_limit=False)
+
+    return stores_meta, reviews, skipped_reviews, excluded_by_blacklist
 
 
 def save_predictions_to_mysql(
@@ -430,9 +470,6 @@ def save_predictions_to_mysql(
     upsert_rows: List[Tuple[Any, ...]],
     db_batch_size: int = 500,
 ) -> int:
-    if not upsert_rows:
-        return 0
-
     db_cols: List[str] = []
     for aspect in ASPECT_TO_DB_COL:
         db_cols.append(ASPECT_TO_DB_COL[aspect])
@@ -448,26 +485,14 @@ def save_predictions_to_mysql(
         ON DUPLICATE KEY UPDATE
             {update_clause}
     """
-
-    saved_count = 0
-    conn = connect_mysql(db_config)
-    try:
-        with conn.cursor() as cursor:
-            for start in tqdm(
-                range(0, len(upsert_rows), db_batch_size),
-                desc="Upserting to MySQL",
-            ):
-                batch = upsert_rows[start : start + db_batch_size]
-                cursor.executemany(sql, batch)
-                conn.commit()
-                saved_count += len(batch)
-    except Exception:
-        conn.rollback()
-        raise
-    finally:
-        conn.close()
-
-    return saved_count
+    return execute_upsert_batches(
+        db_config=db_config,
+        sql=sql,
+        rows=upsert_rows,
+        batch_size=db_batch_size,
+        show_progress=True,
+        desc="Upserting to MySQL",
+    )
 
 
 # ==========================================
@@ -720,18 +745,23 @@ def parse_args() -> argparse.Namespace:
         "--place-id",
         type=str,
         default=None,
-        help="Optional: analyze only a single restaurant by place_id",
+        help="Optional: analyze only a single restaurant by place_id (or rid_<restaurant_id>)",
     )
     parser.add_argument(
         "--limit",
         type=int,
         default=None,
-        help="Optional: limit total fetched rows for quick testing",
+        help="Optional: limit total fetched rows (or valid rows with --only-unpredicted)",
     )
     parser.add_argument(
         "--only-unpredicted",
         action="store_true",
         help="Analyze only reviews not yet in review_predictions or missing *_conf values",
+    )
+    parser.add_argument(
+        "--retry-blacklist",
+        action="store_true",
+        help="With --only-unpredicted, re-check review_ids previously saved in blacklist.json",
     )
     parser.add_argument(
         "--include-symbol-only",
@@ -763,6 +793,15 @@ def main() -> None:
         sys.exit(1)
     if args.db_batch_size <= 0:
         print("[ERROR] --db-batch-size는 1 이상이어야 합니다.")
+        sys.exit(1)
+    if not (1 <= args.max_len <= 512):
+        print("[ERROR] --max-len은 1~512 사이여야 합니다.")
+        sys.exit(1)
+    if args.limit is not None and args.limit <= 0:
+        print("[ERROR] --limit은 1 이상이어야 합니다.")
+        sys.exit(1)
+    if args.place_id is not None and not args.place_id.strip():
+        print("[ERROR] --place-id가 공백입니다.")
         sys.exit(1)
 
     try:
@@ -799,6 +838,20 @@ def main() -> None:
         for col, mapping in label2id_map.items()
     }
 
+    preprocess_mode = label_maps.get("PREPROCESS_MODE", DEFAULT_PREPROCESS_MODE)
+    saved_preprocess_version = label_maps.get("PREPROCESS_VERSION")
+    if preprocess_mode not in VALID_PREPROCESS_MODES:
+        print(
+            f"[ERROR] label_maps.json의 PREPROCESS_MODE 값이 유효하지 않습니다: "
+            f"{preprocess_mode!r} (허용: {VALID_PREPROCESS_MODES})"
+        )
+        sys.exit(1)
+    if saved_preprocess_version and saved_preprocess_version != PREPROCESS_VERSION:
+        print(
+            f"[WARNING] 학습 시 전처리 버전({saved_preprocess_version})과 "
+            f"현재 text_preprocess.py 버전({PREPROCESS_VERSION})이 다릅니다."
+        )
+
     if not args.skip_db_write:
         missing_aspects = [col for col in ASPECT_TO_DB_COL if col not in label2id_map]
         if missing_aspects:
@@ -807,20 +860,40 @@ def main() -> None:
             )
             sys.exit(1)
 
-    # 1) 테이블 보장 (증분 조회 또는 DB 적재 시)
+    run_output_dir, is_partial_run = resolve_run_output_dir(args)
+    if is_partial_run and not args.skip_files:
+        print(
+            f"[Output] 부분/드라이런 실행이므로 기존 결과를 덮어쓰지 않고 "
+            f"'{run_output_dir}'에 저장합니다."
+        )
+
+    shared_blacklist_path = os.path.join(args.output_dir, "blacklist.json")
+    existing_blacklist = load_blacklist_map(shared_blacklist_path)
+    exclude_review_ids: Set[str] = set()
+    if args.only_unpredicted and not args.retry_blacklist:
+        exclude_review_ids = {
+            rid
+            for rid, item in existing_blacklist.items()
+            if not (args.include_symbol_only and item.get("reason") == "symbol_only")
+        }
+
+    # 1) DB 적재가 켜진 경우에만 테이블 생성/컬럼 보정 수행 (드라이런 스키마 변경 방지)
     table_checked = False
     try:
-        if args.only_unpredicted or not args.skip_db_write:
+        if not args.skip_db_write:
             ensure_predictions_table(db_config)
             table_checked = True
 
         # 2) MySQL 리뷰 조회
-        stores_meta, reviews, skipped_reviews = load_reviews_from_mysql(
-            db_config=db_config,
-            skip_symbol_only=(not args.include_symbol_only),
-            place_id_filter=args.place_id,
-            only_unpredicted=args.only_unpredicted,
-            limit=args.limit,
+        stores_meta, reviews, skipped_reviews, excluded_by_blacklist = (
+            load_reviews_from_mysql(
+                db_config=db_config,
+                skip_symbol_only=(not args.include_symbol_only),
+                place_id_filter=args.place_id,
+                only_unpredicted=args.only_unpredicted,
+                exclude_review_ids=exclude_review_ids,
+                limit=args.limit,
+            )
         )
     except pymysql.MySQLError as exc:
         print(f"[ERROR] MySQL 작업 중 오류가 발생했습니다: {exc}")
@@ -832,12 +905,16 @@ def main() -> None:
         f"[Input] DB({db_config['database']}) | 매장 {len(stores_meta)}곳 | "
         f"원본 리뷰 {total_raw}건 | 추론 대상 {len(reviews)}건 | 스킵 {total_skipped}건"
     )
-
-    if skipped_reviews:
-        blacklist_path = os.path.join(args.output_dir, "blacklist.json")
-        os.makedirs(args.output_dir, exist_ok=True)
-        save_json(blacklist_path, skipped_reviews)
-        print(f"[Blacklist] 스킵된 리뷰 {len(skipped_reviews)}건을 '{blacklist_path}'에 저장했습니다.")
+    if excluded_by_blacklist > 0:
+        print(
+            f"[Blacklist] 이전 블랙리스트({shared_blacklist_path}) 기준 "
+            f"{excluded_by_blacklist}건을 재조회에서 제외했습니다."
+        )
+    if skipped_reviews and args.skip_files:
+        print(
+            f"[WARNING] --skip-files가 활성화되어 신규 스킵 리뷰 {len(skipped_reviews)}건이 "
+            "blacklist.json에 기록되지 않습니다."
+        )
 
     if not stores_meta:
         print("[Info] 조건에 해당하는 매장/리뷰가 없어 종료합니다.")
@@ -876,13 +953,13 @@ def main() -> None:
         model.eval()
         print(
             f"[Model] Loaded weights from {weights_path} "
-            f"(device={device}, bf16={use_bf16})"
+            f"(device={device}, bf16={use_bf16}, preprocess={preprocess_mode})"
         )
 
         for start in tqdm(range(0, len(reviews), args.batch_size), desc="Analyzing reviews"):
             batch_recs = reviews[start : start + args.batch_size]
             enc = tokenizer(
-                [clean_review_text(r["text"]) for r in batch_recs],
+                [clean_review_text(r["text"], mode=preprocess_mode) for r in batch_recs],
                 truncation=True,
                 padding="max_length",
                 max_length=args.max_len,
@@ -938,6 +1015,7 @@ def main() -> None:
                     upsert_rows.append(tuple(row_values))
 
     # 4) MySQL UPSERT
+    processed_valid_ids: Set[str] = {r["review_id"] for r in reviews}
     if not args.skip_db_write:
         if upsert_rows:
             try:
@@ -953,10 +1031,22 @@ def main() -> None:
                 )
             except pymysql.MySQLError as exc:
                 print(f"[ERROR] MySQL UPSERT 실패: {exc}")
-                # 파일 저장 옵션이 켜져 있으면 추론 결과를 잃지 않도록 먼저 저장 후 종료
                 if not args.skip_files:
+                    if skipped_reviews:
+                        total_bl = update_blacklist_file(
+                            path=shared_blacklist_path,
+                            existing_map=existing_blacklist,
+                            skipped_reviews=skipped_reviews,
+                            recovered_ids=set(),
+                            replace=False,
+                        )
+                        if total_bl is not None:
+                            print(
+                                f"[Blacklist] 스킵 리뷰를 '{shared_blacklist_path}'에 병합 저장했습니다 "
+                                f"(누적 {total_bl}건)."
+                            )
                     _, saved_paths = save_analysis_files(
-                        output_dir=args.output_dir,
+                        output_dir=run_output_dir,
                         stores_meta=stores_meta,
                         predictions=predictions,
                         target_cols=target_cols,
@@ -966,12 +1056,34 @@ def main() -> None:
                     print(f"[Backup Saved] {', '.join(saved_paths)}")
                 sys.exit(1)
         else:
-            print(f"[DB Saved] UPSERT할 유효 추론 결과가 없습니다.")
+            print("[DB Saved] UPSERT할 유효 추론 결과가 없습니다.")
 
-    # 5) 로컬 파일 저장 (옵션)
+    # 5) 블랙리스트 및 로컬 파일 저장 (옵션)
     if not args.skip_files:
+        if not args.skip_db_write:
+            total_bl = update_blacklist_file(
+                path=shared_blacklist_path,
+                existing_map=existing_blacklist,
+                skipped_reviews=skipped_reviews,
+                recovered_ids=processed_valid_ids,
+                replace=(not is_partial_run),
+            )
+            if total_bl is not None:
+                mode_label = "교체" if not is_partial_run else "병합"
+                print(
+                    f"[Blacklist] '{shared_blacklist_path}' {mode_label} 완료 "
+                    f"(이번 스킵 {len(skipped_reviews)}건 / 누적 {total_bl}건)."
+                )
+        elif skipped_reviews:
+            dry_bl_path = os.path.join(run_output_dir, "blacklist.json")
+            os.makedirs(run_output_dir, exist_ok=True)
+            save_json(dry_bl_path, skipped_reviews)
+            print(
+                f"[Blacklist] 드라이런 스킵 리뷰 {len(skipped_reviews)}건을 '{dry_bl_path}'에 저장했습니다."
+            )
+
         _, saved_paths = save_analysis_files(
-            output_dir=args.output_dir,
+            output_dir=run_output_dir,
             stores_meta=stores_meta,
             predictions=predictions,
             target_cols=target_cols,
