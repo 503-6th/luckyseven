@@ -2,7 +2,7 @@
 # ============================================================================
 # - 역할: MySQL(restaurant_db)에서 리뷰를 조회해 01_fine_tuning_Kc.py로 학습한
 #         KcELECTRA 모델(./kcelectra-base-v2022)로 6개 속성을 일괄 추론하고,
-#         결과를 review_predictions 테이블에 UPSERT 및 JSON/CSV로 저장합니다.
+#         결과(6개 속성 라벨 및 확신도 *_conf)를 review_predictions 테이블에 UPSERT 및 JSON/CSV로 저장합니다.
 #         (결측치/기호만 있는 스킵 리뷰는 blacklist.json으로 별도 저장)
 # - 필요 패키지: pip install numpy pandas tqdm transformers torch pymysql python-dotenv
 # 50행 테스트 실행 python 02_analyze_reviews_db.py --limit 50
@@ -32,7 +32,7 @@ from transformers import AutoTokenizer, ElectraConfig, ElectraModel
 
 DEFAULT_MODEL_NAME = "beomi/KcELECTRA-base-v2022"
 DEFAULT_MODEL_DIR = "./kcelectra-base-v2022"
-DEFAULT_OUTPUT_DIR = "outputs/analysis"
+DEFAULT_OUTPUT_DIR = "outputs"
 DEFAULT_ENV_FILE = ".env"
 DEFAULT_MAX_LEN = 256
 PREDICTIONS_TABLE = "review_predictions"
@@ -48,15 +48,31 @@ ASPECT_TO_DB_COL: Dict[str, str] = {
     "분위기": "atmosphere_label",
 }
 
+# label_maps.json 한글 속성명 -> review_predictions 확신도 컬럼명 매핑
+ASPECT_TO_CONF_COL: Dict[str, str] = {
+    "맛": "taste_conf",
+    "가성비": "value_conf",
+    "위생": "hygiene_conf",
+    "서비스": "service_conf",
+    "인원": "party_size_conf",
+    "분위기": "atmosphere_conf",
+}
+
 CREATE_PREDICTIONS_TABLE_SQL = f"""
 CREATE TABLE IF NOT EXISTS {PREDICTIONS_TABLE} (
     review_id INT PRIMARY KEY,
     taste_label VARCHAR(20) NOT NULL,
+    taste_conf DOUBLE NULL,
     value_label VARCHAR(20) NOT NULL,
+    value_conf DOUBLE NULL,
     hygiene_label VARCHAR(20) NOT NULL,
+    hygiene_conf DOUBLE NULL,
     service_label VARCHAR(20) NOT NULL,
+    service_conf DOUBLE NULL,
     party_size_label VARCHAR(20) NOT NULL,
+    party_size_conf DOUBLE NULL,
     atmosphere_label VARCHAR(20) NOT NULL,
+    atmosphere_conf DOUBLE NULL,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (review_id) REFERENCES reviews(review_id)
 ) CHARACTER SET utf8mb4
@@ -232,12 +248,36 @@ def ensure_predictions_table(db_config: Dict[str, Any]) -> None:
     try:
         with conn.cursor() as cursor:
             cursor.execute(CREATE_PREDICTIONS_TABLE_SQL)
+            cursor.execute(f"SHOW COLUMNS FROM `{PREDICTIONS_TABLE}`")
+            existing_cols = {row["Field"].lower() for row in cursor.fetchall()}
+
+            alter_clauses: List[str] = []
+            added_cols: List[str] = []
+            for aspect, conf_col in ASPECT_TO_CONF_COL.items():
+                if conf_col.lower() not in existing_cols:
+                    label_col = ASPECT_TO_DB_COL[aspect]
+                    if label_col.lower() in existing_cols:
+                        alter_clauses.append(
+                            f"ADD COLUMN {conf_col} DOUBLE NULL AFTER {label_col}"
+                        )
+                    else:
+                        alter_clauses.append(f"ADD COLUMN {conf_col} DOUBLE NULL")
+                    added_cols.append(conf_col)
+
+            if alter_clauses:
+                cursor.execute(
+                    f"ALTER TABLE `{PREDICTIONS_TABLE}` " + ", ".join(alter_clauses)
+                )
+                print(
+                    f"[Schema] {PREDICTIONS_TABLE} 테이블에 확신도 컬럼 추가 완료: "
+                    + ", ".join(added_cols)
+                )
         conn.commit()
     except pymysql.err.OperationalError as exc:
         if exc.args and exc.args[0] == 1142:
             print(
-                f"[ERROR] {PREDICTIONS_TABLE} 테이블 생성 권한이 없습니다. "
-                "관리자 계정으로 테이블을 먼저 생성한 뒤 다시 실행하세요."
+                f"[ERROR] {PREDICTIONS_TABLE} 테이블 생성/수정 권한이 없습니다. "
+                "관리자 계정으로 테이블 또는 *_conf 컬럼을 먼저 추가한 뒤 다시 실행하세요."
             )
         raise
     finally:
@@ -272,12 +312,15 @@ def load_reviews_from_mysql(
     params: List[Any] = []
 
     if only_unpredicted:
+        conf_null_cond = " OR ".join(
+            f"rp.{conf_col} IS NULL" for conf_col in ASPECT_TO_CONF_COL.values()
+        )
         sql += f"""
         LEFT JOIN {PREDICTIONS_TABLE} AS rp
             ON rp.review_id = r.review_id
         """
         conditions.append("r.review_id IS NOT NULL")
-        conditions.append("rp.review_id IS NULL")
+        conditions.append(f"(rp.review_id IS NULL OR {conf_null_cond})")
 
     if place_id_filter:
         conditions.append("s.place_id = %s")
@@ -390,7 +433,10 @@ def save_predictions_to_mysql(
     if not upsert_rows:
         return 0
 
-    db_cols = list(ASPECT_TO_DB_COL.values())
+    db_cols: List[str] = []
+    for aspect in ASPECT_TO_DB_COL:
+        db_cols.append(ASPECT_TO_DB_COL[aspect])
+        db_cols.append(ASPECT_TO_CONF_COL[aspect])
     insert_cols = ["review_id"] + db_cols
     placeholders = ", ".join(["%s"] * len(insert_cols))
     update_clause = ",\n            ".join(
@@ -685,7 +731,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--only-unpredicted",
         action="store_true",
-        help="Analyze only reviews not yet present in review_predictions",
+        help="Analyze only reviews not yet in review_predictions or missing *_conf values",
     )
     parser.add_argument(
         "--include-symbol-only",
@@ -885,12 +931,11 @@ def main() -> None:
                 )
 
                 if not args.skip_db_write:
-                    upsert_rows.append(
-                        (
-                            rec["db_review_id"],
-                            *(pred_labels[col] for col in db_aspect_order),
-                        )
-                    )
+                    row_values: List[Any] = [rec["db_review_id"]]
+                    for col in db_aspect_order:
+                        row_values.append(pred_labels[col])
+                        row_values.append(pred_confs[col])
+                    upsert_rows.append(tuple(row_values))
 
     # 4) MySQL UPSERT
     if not args.skip_db_write:

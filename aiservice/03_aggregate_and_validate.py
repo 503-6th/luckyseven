@@ -142,11 +142,17 @@ def load_predictions_from_mysql(db_config: Dict[str, Any]) -> pd.DataFrame:
             COALESCE(NULLIF(TRIM(s.name), ''), CONCAT('이름없음_', s.restaurant_id)) AS restaurant_name,
             s.category,
             rp.taste_label AS `맛_label`,
+            rp.taste_conf AS `맛_conf`,
             rp.value_label AS `가성비_label`,
+            rp.value_conf AS `가성비_conf`,
             rp.hygiene_label AS `위생_label`,
+            rp.hygiene_conf AS `위생_conf`,
             rp.service_label AS `서비스_label`,
+            rp.service_conf AS `서비스_conf`,
             rp.party_size_label AS `인원_label`,
-            rp.atmosphere_label AS `분위기_label`
+            rp.party_size_conf AS `인원_conf`,
+            rp.atmosphere_label AS `분위기_label`,
+            rp.atmosphere_conf AS `분위기_conf`
         FROM {PREDICTIONS_TABLE} AS rp
         INNER JOIN reviews AS r
             ON r.review_id = rp.review_id
@@ -158,6 +164,14 @@ def load_predictions_from_mysql(db_config: Dict[str, Any]) -> pd.DataFrame:
         with conn.cursor() as cursor:
             cursor.execute(sql)
             rows = cursor.fetchall()
+    except pymysql.err.OperationalError as exc:
+        if exc.args and exc.args[0] == 1054:
+            raise RuntimeError(
+                f"{PREDICTIONS_TABLE} 테이블에 *_conf 컬럼이 없습니다. "
+                "수정된 02_analyze_reviews_db.py를 먼저 실행하거나 "
+                "관리자 계정으로 *_conf 컬럼을 추가한 뒤 다시 실행하세요."
+            ) from exc
+        raise
     finally:
         conn.close()
 
@@ -165,11 +179,13 @@ def load_predictions_from_mysql(db_config: Dict[str, Any]) -> pd.DataFrame:
     if df.empty:
         raise ValueError(f"{PREDICTIONS_TABLE} 조인 조회 결과가 비어 있습니다.")
 
-    # review_predictions 테이블에 확신도(conf) 컬럼이 없으므로, 없을 경우 1.0으로 채워 호환 유지
+    # DB에서 조회한 실제 확신도(*_conf)를 숫자형으로 변환 (결측/비정상 값은 NaN으로 남겨 검증 단계에서 검출)
+    seen_conf_cols = set()
     for r in TAG_RULES:
         conf_col = f"{r.attr}_conf"
-        if conf_col not in df.columns:
-            df[conf_col] = 1.0
+        if conf_col not in seen_conf_cols and conf_col in df.columns:
+            df[conf_col] = pd.to_numeric(df[conf_col], errors="coerce")
+            seen_conf_cols.add(conf_col)
 
     return df
 
@@ -179,8 +195,8 @@ def save_restaurants_predictions_to_mysql(
     long_df: pd.DataFrame,
     batch_size: int = 500,
 ) -> int:
-    # MySQL 컬럼명 대소문자 비구분 충돌 방지를 위해 wilson_N -> wilson_total로 매핑
-    df_to_save = long_df.rename(columns={"wilson_N": "wilson_total"})
+    # MySQL 컬럼명 대소문자 비구분 충돌 방지를 위해 wilson_total -> wilson_total로 매핑
+    df_to_save = long_df.rename(columns={"wilson_total": "wilson_total"})
 
     cols = [
         "place_id", "tag", "rank_in_tag", "tier", "pass_general", "pass_strong",
@@ -274,12 +290,25 @@ def validate_input(df: pd.DataFrame, rules: list[TagRule]) -> None:
         lc, cc = f"{r.attr}_label", f"{r.attr}_conf"
         if r.attr not in checked_attrs:
             assert df[lc].notna().all(), f"{lc} 결측치 존재"
-            assert df[cc].notna().all(), f"{cc} 결측치 존재"
+            null_cnt = int(df[cc].isna().sum())
+            assert null_cnt == 0, (
+                f"{cc} 결측치(NULL) {null_cnt:,}건 존재: "
+                "02_analyze_reviews_db.py --only-unpredicted를 실행해 확신도(*_conf)를 적재하세요."
+            )
             c_min, c_max = float(df[cc].min()), float(df[cc].max())
             assert 0.0 <= c_min and c_max <= 1.0, f"{cc} 범위 이탈: [{c_min}, {c_max}]"
             checked_attrs.add(r.attr)
         labels = sorted(df[lc].unique().tolist())
         assert r.pos_label in labels, f"{lc}에 '{r.pos_label}' 라벨 없음: {labels}"
+        if r.conf_min > 0:
+            mentioned_mask = df[lc] != "알 수 없음"
+            mentioned_cnt = int(mentioned_mask.sum())
+            filtered_cnt = int((mentioned_mask & (df[cc] < r.conf_min)).sum())
+            ratio = (filtered_cnt / mentioned_cnt * 100) if mentioned_cnt > 0 else 0.0
+            print(
+                f"  - [{r.tag}] conf<{r.conf_min} 제외: "
+                f"{filtered_cnt:,}/{mentioned_cnt:,}건 ({ratio:.1f}%)"
+            )
 
 
 # ============================================================
@@ -336,7 +365,7 @@ def aggregate_tags(
         g["wilson_n"] = [
             wilson_lower(k, n) for k, n in zip(g["pos_cnt"], g["valid_cnt"])
         ]  # 1축: 품질 점수
-        g["wilson_N"] = [
+        g["wilson_total"] = [
             wilson_lower(k, N) for k, N in zip(g["pos_cnt"], g["total_reviews"])
         ]  # 정렬(랭킹) 점수
 
@@ -350,7 +379,7 @@ def aggregate_tags(
         # 통과 매장 내 Wilson(k, N) 순 랭킹 (동점은 wilson_n, valid_cnt 순)
         g["rank_in_tag"] = pd.NA
         passed_idx = g[g["pass_general"]].sort_values(
-            ["wilson_N", "wilson_n", "valid_cnt"], ascending=False
+            ["wilson_total", "wilson_n", "valid_cnt"], ascending=False
         ).index
         g.loc[passed_idx, "rank_in_tag"] = np.arange(1, len(passed_idx) + 1)
         g["rank_in_tag"] = g["rank_in_tag"].astype("Int64")
@@ -362,7 +391,7 @@ def aggregate_tags(
         "place_id", "restaurant_name", "category",
         "pos_cnt", "neg_or_other_cnt", "valid_cnt", "total_reviews",
         "valid_ratio", "pos_ratio", "pos_share_all",
-        "wilson_n", "wilson_N",
+        "wilson_n", "wilson_total",
         "conf_min", "w_min", "vr_min",
     ]
     return pd.concat(frames, ignore_index=True)[cols]
@@ -439,8 +468,8 @@ def validate_results(long_df: pd.DataFrame, rules: list[TagRule]) -> None:
     assert ((long_df["valid_ratio"] >= 0) & (long_df["valid_ratio"] <= 1)).all()
     assert ((long_df["pos_ratio"] >= 0) & (long_df["pos_ratio"] <= 1)).all()
     assert ((long_df["wilson_n"] >= 0) & (long_df["wilson_n"] <= 1)).all()
-    assert ((long_df["wilson_N"] >= 0) & (long_df["wilson_N"] <= 1)).all()
-    assert (long_df["wilson_N"] <= long_df["wilson_n"] + 1e-12).all(), "wilson_N > wilson_n"
+    assert ((long_df["wilson_total"] >= 0) & (long_df["wilson_total"] <= 1)).all()
+    assert (long_df["wilson_total"] <= long_df["wilson_n"] + 1e-12).all(), "wilson_total > wilson_n"
 
     nz = long_df["valid_cnt"] > 0
     assert np.allclose(
@@ -504,7 +533,7 @@ def validate_results(long_df: pd.DataFrame, rules: list[TagRule]) -> None:
                     f"    #{int(x['rank_in_tag'])} [{x['tier']}] {x['restaurant_name']} | "
                     f"{x['pos_cnt']}/{x['valid_cnt']} (전체 {x['total_reviews']}) | "
                     f"n/N={x['valid_ratio']*100:.1f}%, k/n={x['pos_ratio']*100:.1f}%, "
-                    f"w_n={x['wilson_n']:.3f}, w_N={x['wilson_N']:.3f}"
+                    f"w_n={x['wilson_n']:.3f}, w_N={x['wilson_total']:.3f}"
                 )
 
         only_gen = sub[sub["tier"] == "일반"].sort_values("valid_cnt", ascending=False).head(3)
@@ -515,7 +544,7 @@ def validate_results(long_df: pd.DataFrame, rules: list[TagRule]) -> None:
             for _, x in only_gen.iterrows():
                 print(
                     f"    - {x['restaurant_name']} | {x['pos_cnt']}/{x['valid_cnt']} (전체 {x['total_reviews']}) | "
-                    f"n/N={x['valid_ratio']*100:.1f}%, w_n={x['wilson_n']:.3f}, w_N={x['wilson_N']:.3f}"
+                    f"n/N={x['valid_ratio']*100:.1f}%, w_n={x['wilson_n']:.3f}, w_N={x['wilson_total']:.3f}"
                 )
 
         noisy = (
